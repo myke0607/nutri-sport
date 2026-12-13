@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nutri-Sport">
 <title>Nutri-Sport</title>
-<meta name="claude:search" content="Nutri-Sport, application de recettes classées par objectif : prise de masse ou perte de poids, avec des shakers protéinés et caloriques. On choisit son objectif puis le repas (petit-déjeuner, collation, déjeuner, dîner, collation légère du soir) et chaque recette s'ouvre avec ses ingrédients ajustables selon les portions, ses valeurs nutritionnelles et une préparation étape par étape en mode cuisine. Livre de cuisine fitness, planificateur de repas sportif.">
+<meta name="claude:search" content="Nutri-Sport, application de recettes avec un écran de présentation du coach, classées par objectif : prise de masse ou perte de poids, avec des shakers protéinés et caloriques. On choisit son objectif puis le repas (petit-déjeuner, collation, déjeuner, dîner, collation légère du soir) et chaque recette s'ouvre avec ses ingrédients ajustables selon les portions, ses valeurs nutritionnelles et une préparation étape par étape en mode cuisine. Livre de cuisine fitness, planificateur de repas sportif.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -31,6 +31,38 @@ button{cursor:pointer}
 </style>
 </head>
 <body class="masse">
+
+<style>
+#intro{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,1fr);background:#14161c;color:#fff;overflow-y:auto}
+#intro[hidden]{display:none}
+#intro .ph{position:relative;min-height:52vh;background:#000 url(coach.jpg) center 25%/cover no-repeat}
+#intro .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,28,0) 45%,#14161c 100%)}
+#intro .brand{position:absolute;z-index:1;top:18px;left:max(16px,4vw);font-weight:800;font-style:italic;font-size:22px;background:linear-gradient(120deg,#ff4d1a,#ff2e63);padding:6px 14px;border-radius:12px}
+#intro .tx{position:relative;padding:0 max(16px,5vw) 32px;margin-top:-70px;max-width:640px}
+#intro h2{font-size:clamp(34px,7vw,52px);line-height:1.02;margin:0 0 6px;font-style:italic;font-weight:800}
+#intro h2 span{background:linear-gradient(120deg,#ff7a1a,#ff2e63);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro .role{font-weight:700;color:#ffb800;margin:0 0 16px}
+#intro .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+#intro .kpi div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+#intro .kpi b{display:block;font-size:26px;font-style:italic;line-height:1.05}
+#intro .kpi div:nth-child(1) b{color:#ff7a1a}#intro .kpi div:nth-child(2) b{color:#ff3d7f}#intro .kpi div:nth-child(3) b{color:#00c2ff}
+#intro .kpi span{font-size:13px;color:#c9cdd8}
+#intro p{font-size:17px;color:#e6e8ee;margin:0 0 12px}
+#intro .go2{width:100%;min-height:58px;margin-top:10px;border:0;border-radius:18px;background:linear-gradient(120deg,#ff4d1a,#ff2e63);color:#fff;font-weight:800;font-size:18px;box-shadow:0 12px 28px rgba(255,46,99,.35);animation:pop .5s .3s both}
+@media(min-width:860px){#intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}#intro .ph{min-height:100%;height:100%}#intro .ph::after{background:linear-gradient(90deg,rgba(20,22,28,0) 60%,#14161c 100%)}#intro .tx{margin-top:0;padding:40px 5vw}}
+.who{background:none;border:0;padding:0;color:var(--a);font-weight:700;text-decoration:underline;font-size:13px;cursor:pointer}
+</style>
+<section id="intro" role="dialog" aria-modal="true" aria-labelledby="in-t" hidden>
+  <div class="ph" role="img" aria-label="Photo de Myfit, coach nutrition et sport"><span class="brand">Nutri-Sport</span></div>
+  <div class="tx">
+    <h2 id="in-t">Salut, moi c'est <span>Myfit</span></h2>
+    <p class="role">Coach nutrition et sport</p>
+    <div class="kpi"><div><b>3 ans</b><span>de musculation</span></div><div><b>5×</b><span>par semaine</span></div><div><b>6</b><span>repas par jour</span></div></div>
+    <p>Je m'entraîne en musculation depuis 3 ans, 5 fois par semaine, et je suis en prise de masse avec 6 repas par jour. Je sais à quel point bien manger peut sembler compliqué au début.</p>
+    <p>J'ai créé Nutri-Sport pour aider les débutants et toutes les personnes qui ne savent pas comment gérer leur alimentation. Choisis ton objectif, prise de masse ou perte de poids, et suis des recettes simples avec les quantités exactes et la préparation étape par étape.</p>
+    <button class="go2" id="in-go">Découvrir les recettes</button>
+  </div>
+</section>
 
 <style>
 header{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--a) 0%,var(--a) 55%,var(--b) 100%);color:#fff;padding-block:26px 30px}
@@ -113,7 +145,7 @@ main{padding-block:20px 40px}
   <p class="count" id="count"></p>
   <div class="grid" id="grid"></div>
   <button id="more" hidden>Voir plus de recettes</button>
-  <p class="note">Valeurs nutritionnelles indicatives, calculées pour 1 portion. Les besoins varient selon chacun : en cas de doute, demande conseil à un diététicien.</p>
+  <p class="note">Valeurs nutritionnelles indicatives, calculées pour 1 portion. Les besoins varient selon chacun : en cas de doute, demande conseil à un diététicien. <button class="who" id="who">Qui suis-je ?</button></p>
 </main>
 
 <style>
@@ -494,6 +526,9 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&$("sheet").classList.contains("open"))closeR();
 });
 $("more").addEventListener("click",()=>{lim+=24;render()});
+if(!store.get("intro",false)){$("intro").hidden=false;document.body.style.overflow="hidden"}
+$("in-go").addEventListener("click",()=>{store.set("intro",true);$("intro").hidden=true;document.body.style.overflow="";window.scrollTo(0,0)});
+$("who").addEventListener("click",()=>{$("intro").hidden=false;$("intro").scrollTop=0;document.body.style.overflow="hidden"});
 render();
 $("count").textContent+=" · chargement des autres recettes…";
 fetch("recettes-plus.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{a.forEach((r,i)=>R.push(conv(r,"x"+i)));render()}).catch(()=>{render();$("count").textContent+=" · les recettes supplémentaires n'ont pas pu être chargées"});
