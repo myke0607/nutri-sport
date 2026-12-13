@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+<meta name="theme-color" content="#ff4d1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nutri-Sport">
+<title>Nutri-Sport</title>
+<meta name="claude:search" content="Nutri-Sport, application de recettes classées par objectif : prise de masse ou perte de poids, avec des shakers protéinés et caloriques. On choisit son objectif puis le repas (petit-déjeuner, collation, déjeuner, dîner, collation légère du soir) et chaque recette s'ouvre avec ses ingrédients ajustables selon les portions, ses valeurs nutritionnelles et une préparation étape par étape en mode cuisine. Livre de cuisine fitness, planificateur de repas sportif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1117);--ink:light-dark(#14161c,#f4f5f8);--soft:light-dark(#f2f4f8,#1b1e27);--mute:light-dark(#5d6372,#a3a9b8);--line:light-dark(#e3e6ee,#2a2e3a);--a:#ff4d1a;--b:#ff2e63;--a2:light-dark(#ffe6dc,#3a1a10);--p:#2f6bff;--g:#ffb800;--l:#ff3d7f;--m-pd:#ffb300;--m-co:#ff3d7f;--m-de:#ff5a1f;--m-di:#2f6bff;--m-cl:#00b3a4;--m-all:var(--ink);--m-sh:#00c2ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.perte{--a:#0a7cff;--b:#00c9b7;--a2:light-dark(#dcecff,#0d1f3a)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="masse">
+
+<style>
+header{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--a) 0%,var(--a) 55%,var(--b) 100%);color:#fff;padding-block:26px 30px}
+header::before,header::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.14);pointer-events:none}
+header::before{width:340px;height:340px;right:-90px;top:-150px}
+header::after{width:180px;height:180px;right:120px;bottom:-110px;background:rgba(255,255,255,.1)}
+header .wrap{position:relative;z-index:1}
+header .stripes{position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.06) 46px 60px);pointer-events:none}
+h1{font-size:clamp(38px,8vw,60px);line-height:1;margin:0 0 8px;font-weight:800;font-style:italic;letter-spacing:-.02em}
+header p{margin:0 0 18px;max-width:60ch;opacity:.92}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px}
+.goals button{min-height:68px;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08);color:#fff;border-radius:16px;padding:10px 14px;text-align:left;font-weight:800;font-size:18px;line-height:1.2;transition:transform .15s,background .2s}
+.goals button:active{transform:scale(.97)}
+.goals button small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.goals button[aria-pressed=true]{background:#fff;color:var(--a);border-color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:pop .3s}
+</style>
+<header>
+  <div class="stripes"></div>
+  <div class="wrap">
+    <h1>Nutri-Sport</h1>
+    <p id="tip">Choisis ton objectif, puis un repas : chaque recette s'ouvre avec ses ingrédients et sa préparation étape par étape.</p>
+    <div class="goals" role="group" aria-label="Objectif">
+      <button id="g-masse" data-g="masse" aria-pressed="true">Prise de masse<small>Plus de calories et de protéines</small></button>
+      <button id="g-perte" data-g="perte" aria-pressed="false">Perte de poids<small>Rassasiant, léger, riche en protéines</small></button>
+    </div>
+  </div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--c);background:var(--bg);color:var(--ink);font-weight:700;transition:transform .15s,background .2s}
+.tabs button:active{transform:scale(.95)}
+.tabs button[aria-pressed=true]{background:var(--c);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 40%,transparent)}
+.tabs button[data-m=all][aria-pressed=true]{color:var(--bg)}
+.row{display:flex;gap:8px;margin-top:10px}
+#q{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);font-size:16px}
+#fav{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;white-space:nowrap}
+#fav[aria-pressed=true]{background:var(--l);color:#fff;border-color:var(--l)}
+</style>
+<div class="bar">
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="group" aria-label="Repas"></div>
+    <div class="row">
+      <input id="q" type="search" placeholder="Rechercher une recette ou un ingrédient" aria-label="Rechercher">
+      <button id="fav" aria-pressed="false">♥ Favoris</button>
+    </div>
+  </div>
+</div>
+
+<style>
+main{padding-block:20px 40px}
+.count{color:var(--mute);margin:0 0 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:20px;background:var(--bg);padding:0;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;animation:up .35s both;transition:transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 30px color-mix(in srgb,var(--c) 28%,transparent)}
+.card:active{transform:scale(.98)}
+.top{position:relative;overflow:hidden;background:linear-gradient(125deg,var(--c) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 72%,#000) 100%);color:#fff;padding:16px 16px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.top::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-30px;top:-50px;background:rgba(255,255,255,.16)}
+.kcal{font-size:36px;font-weight:800;font-style:italic;line-height:1;color:#fff}
+.kcal span{font-size:14px;font-weight:700;font-style:normal}
+.meal{font-size:13px;font-weight:700;color:#fff;opacity:.92}
+.body{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{margin:0;font-size:18px;line-height:1.25}
+.meta{font-size:14px;color:var(--mute)}
+.mac{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--soft);margin-top:auto;gap:2px}
+.mac i{display:block}
+.legend{display:flex;gap:12px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.legend b{color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.heart{position:absolute;z-index:2;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.22);font-size:22px;color:#fff;opacity:.85;transition:transform .15s}
+.heart:active{transform:scale(1.25)}
+.heart.on{background:#fff;color:var(--l);opacity:1;animation:pop .3s}
+.empty{padding:40px 0;color:var(--mute)}
+#more{display:block;width:100%;max-width:420px;margin:20px auto 0;min-height:52px;border-radius:16px;border:0;background:linear-gradient(120deg,var(--a),var(--b));color:#fff;font-weight:800;font-size:16px}
+#more[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin-top:26px}
+</style>
+<main class="wrap">
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+  <button id="more" hidden>Voir plus de recettes</button>
+  <p class="note">Valeurs nutritionnelles indicatives, calculées pour 1 portion. Les besoins varient selon chacun : en cas de doute, demande conseil à un diététicien.</p>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:none}
+.sheet.open{display:block}
+.shead{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--c,var(--a)),var(--b));color:#fff;padding-block:14px 24px}
+.shead::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-80px;bottom:-140px;background:rgba(255,255,255,.14)}
+.shead .wrap{position:relative;z-index:1}
+.shead h2{font-style:italic}
+.close{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:600}
+.shead h2{font-size:clamp(26px,5vw,40px);line-height:1.08;margin:14px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:rgba(255,255,255,.2);border-radius:14px;padding:8px 10px;backdrop-filter:blur(2px)}
+.stats b{display:block;font-size:20px;line-height:1.1}
+.stats span{font-size:13px;opacity:.9}
+@media(max-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;padding-block:22px 40px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+h3.t{font-size:22px;margin:0 0 12px}
+.por{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.por button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:22px;font-weight:800}
+.por b{font-size:18px;min-width:6ch;text-align:center}
+.ing{list-style:none;margin:0;padding:0}
+.ing label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-height:44px}
+.ing input{width:22px;height:22px;accent-color:var(--c,var(--a));flex:none}
+.ing input:checked+span{text-decoration:line-through;color:var(--mute)}
+.ing strong{font-weight:800}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--c,var(--a));color:#fff;font-weight:800;display:grid;place-items:center}
+.go{width:100%;min-height:56px;margin-top:16px;border:0;border-radius:16px;background:linear-gradient(120deg,var(--a),var(--b));color:#fff;font-weight:800;font-size:17px;box-shadow:0 10px 24px color-mix(in srgb,var(--a) 35%,transparent);transition:transform .15s}
+.go:active{transform:scale(.97)}
+</style>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-name">
+  <div class="shead"><div class="wrap">
+    <button class="close" id="close">← Retour</button>
+    <div id="s-meal" style="margin-top:14px;font-weight:600;opacity:.9"></div>
+    <h2 id="s-name"></h2>
+    <div id="s-time"></div>
+    <div class="stats" id="s-stats"></div>
+  </div></div>
+  <div class="wrap cols">
+    <div>
+      <h3 class="t">Ingrédients</h3>
+      <div class="por"><button id="minus" aria-label="Moins de portions">−</button><b id="pn"></b><button id="plus" aria-label="Plus de portions">+</button></div>
+      <ul class="ing" id="s-ing"></ul>
+    </div>
+    <div>
+      <h3 class="t">Préparation</h3>
+      <ol class="steps" id="s-steps"></ol>
+      <button class="go" id="cook">Lancer le mode cuisine, étape par étape</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.cookm{position:fixed;inset:0;z-index:30;background:linear-gradient(150deg,var(--a),var(--b));color:#fff;display:none;flex-direction:column;padding:16px max(16px,4vw) 24px}
+.cookm.open{display:flex}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.prog{display:flex;gap:6px;margin:16px 0}
+.prog i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.3)}
+.prog i.on{background:#fff}
+.cnum{font-weight:600;opacity:.9}
+.ctext{display:flex;align-items:center;min-height:6em;font-size:clamp(22px,4.5vw,32px);line-height:1.3;font-weight:600;max-width:34ch}
+.cbody{flex:1;overflow-y:auto;margin:6px 0 14px}
+.cing{background:rgba(255,255,255,.95);color:#14161c;border-radius:18px;padding:12px 16px;margin-top:14px;max-width:560px}
+.cing h4{margin:0 0 6px;font-size:14px;color:#5d6372;font-weight:700}
+.cing ul{list-style:none;margin:0;padding:0}
+.cing li{padding:7px 0;border-bottom:1px solid #e3e6ee;font-size:18px}
+.cing li:last-child{border:0}
+.cing strong{color:var(--a);font-weight:800}
+#call{margin-top:12px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;font-weight:700}
+.cnav{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.cnav button{min-height:60px;border-radius:14px;font-weight:800;font-size:17px;border:2px solid #fff}
+#prev{background:transparent;color:#fff}
+#next{background:#fff;color:var(--a);transition:transform .15s}
+#next:active{transform:scale(.97)}
+</style>
+<section class="cookm" id="cookm" role="dialog" aria-modal="true" aria-label="Mode cuisine">
+  <div class="ctop"><span class="cnum" id="cname"></span><button class="close" id="cclose">Fermer</button></div>
+  <div class="prog" id="prog"></div>
+  <div class="cnum" id="cnum"></div>
+  <div class="cbody">
+    <div class="ctext" id="ctext"></div>
+    <div id="cing"></div>
+    <button id="call" aria-expanded="false">Voir tous les ingrédients</button>
+    <div id="callist" hidden></div>
+  </div>
+  <div class="cnav"><button id="prev">Précédent</button><button id="next">Suivant</button></div>
+</section>
+
+<script>
+{
+const MEALS={pd:"Petit-déjeuner",co:"Collation",de:"Déjeuner",di:"Dîner",cl:"Collation légère"};
+const TIPS={masse:"Prise de masse : des repas copieux, riches en protéines et en glucides de qualité, pour couvrir un léger surplus calorique.",perte:"Perte de poids : des repas rassasiants, riches en protéines et en légumes, pour un déficit calorique doux et durable."};
+// [objectif, repas, nom, minutes, kcal, protéines, glucides, lipides, ingrédients (1 portion), étapes]
+const R=[
+["masse","pd","Porridge banane et beurre de cacahuète",10,750,27,101,27,["80 g flocons d'avoine","300 ml lait entier","1 banane|bananes","20 g beurre de cacahuète","10 g miel","- 1 pincée de cannelle"],["Verse les flocons d'avoine et le lait dans une casserole.","Fais chauffer à feu moyen 5 à 6 minutes en remuant, jusqu'à ce que le mélange épaississe.","Coupe la banane en rondelles pendant la cuisson.","Verse le porridge dans un bol, ajoute la banane et le beurre de cacahuète.","Termine avec le miel et la cannelle."]],
+["masse","pd","Omelette jambon-fromage et pain complet",12,615,45,37,33,["3 œufs|œufs","50 g jambon","30 g emmental râpé","80 g pain complet","5 g beurre","- sel, poivre"],["Bats les œufs avec le sel et le poivre.","Coupe le jambon en petits morceaux.","Fais fondre le beurre dans une poêle à feu moyen et verse les œufs.","Quand l'omelette commence à prendre, ajoute le jambon et l'emmental sur une moitié.","Replie l'omelette et laisse cuire encore 1 minute.","Sers avec le pain complet grillé."]],
+["masse","pd","Pancakes protéinés à la banane",20,715,33,80,29,["60 g flocons d'avoine","1 banane|bananes","2 œufs|œufs","150 g fromage blanc","1 c. à c. levure chimique","15 g sirop d'érable","10 g huile de coco"],["Mixe les flocons d'avoine en farine fine.","Ajoute la banane, les œufs, le fromage blanc et la levure, puis mixe jusqu'à obtenir une pâte lisse.","Fais chauffer un peu d'huile de coco dans une poêle à feu moyen.","Verse une petite louche de pâte par pancake et cuis 2 minutes de chaque côté.","Répète jusqu'à épuisement de la pâte.","Sers avec le sirop d'érable."]],
+["masse","pd","Bagel saumon, fromage frais et avocat",8,545,24,52,25,["1 bagel|bagels","30 g fromage frais","60 g saumon fumé","0.5 avocat|avocats","- quelques gouttes de citron","- poivre"],["Coupe le bagel en deux et fais-le griller.","Écrase l'avocat avec le citron et le poivre.","Tartine une moitié de fromage frais et l'autre d'avocat.","Dépose le saumon fumé et referme le bagel."]],
+["masse","pd","Overnight oats chocolat protéiné",5,650,45,65,20,["70 g flocons d'avoine","250 ml lait demi-écrémé","30 g whey chocolat","15 g graines de chia","15 g pépites de chocolat noir"],["La veille, mélange la whey avec un peu de lait pour éviter les grumeaux.","Ajoute le reste du lait, les flocons d'avoine et les graines de chia, puis mélange bien.","Couvre et laisse au réfrigérateur toute la nuit.","Le matin, remue et ajoute les pépites de chocolat."]],
+
+["masse","co","Shake maison prise de masse",5,690,45,72,26,["300 ml lait entier","1 banane|bananes","40 g flocons d'avoine","30 g whey","20 g beurre de cacahuète"],["Mets tous les ingrédients dans un blender.","Mixe 30 à 45 secondes jusqu'à obtenir une texture lisse.","Ajoute quelques glaçons si tu le veux plus frais et mixe à nouveau."]],
+["masse","co","Energy balls dattes et amandes",15,430,13,47,21,["40 g dattes dénoyautées","25 g amandes","20 g flocons d'avoine","10 g cacao non sucré","10 g beurre d'amande"],["Fais tremper les dattes 10 minutes dans de l'eau chaude si elles sont sèches, puis égoutte-les.","Mixe les amandes et les flocons d'avoine en poudre grossière.","Ajoute les dattes, le cacao et le beurre d'amande, puis mixe jusqu'à former une pâte.","Forme 4 boules avec les mains.","Place 20 minutes au réfrigérateur pour qu'elles se tiennent."]],
+["masse","co","Fromage blanc, granola, noix et miel",3,515,24,48,25,["250 g fromage blanc","40 g granola","15 g noix","15 g miel"],["Verse le fromage blanc dans un bol.","Concasse grossièrement les noix.","Ajoute le granola et les noix, puis arrose de miel."]],
+["masse","co","Tartines houmous et œufs durs",12,490,24,43,25,["80 g pain complet","50 g houmous","2 œufs|œufs","- paprika, sel"],["Plonge les œufs dans l'eau bouillante et cuis-les 10 minutes.","Refroidis-les sous l'eau froide puis écale-les.","Fais griller le pain et tartine-le de houmous.","Coupe les œufs en rondelles, dépose-les sur les tartines et saupoudre de paprika."]],
+["masse","co","Mélange énergie fruits secs et chocolat",2,540,14,45,36,["30 g amandes","30 g noix de cajou","30 g raisins secs","20 g chocolat noir"],["Coupe le chocolat en petits morceaux.","Mélange tous les ingrédients dans une boîte.","Garde-la sur toi pour une collation facile à emporter."]],
+
+["masse","de","Bowl poulet, riz et avocat",25,825,50,97,26,["100 g riz basmati (cru)","180 g blanc de poulet","0.5 avocat|avocats","80 g maïs","1 c. à s. huile d'olive","1 c. à s. sauce soja","- sel, poivre"],["Fais cuire le riz dans l'eau bouillante salée selon le paquet, puis égoutte-le.","Coupe le poulet en morceaux et assaisonne-le.","Fais chauffer l'huile dans une poêle et dore le poulet 8 à 10 minutes.","Ajoute la sauce soja en fin de cuisson et mélange.","Coupe l'avocat en tranches.","Dresse le bol : riz, poulet, maïs et avocat."]],
+["masse","de","Pâtes complètes bolognaise",30,860,57,92,27,["120 g pâtes complètes (crues)","150 g bœuf haché 5 %","200 g coulis de tomate","0.5 oignon|oignons","1 c. à s. huile d'olive","20 g parmesan râpé","- herbes de Provence, sel, poivre"],["Émince l'oignon et fais-le revenir dans l'huile 3 minutes.","Ajoute le bœuf haché et fais-le dorer en l'émiettant.","Verse le coulis de tomate et les herbes, puis laisse mijoter 15 minutes à feu doux.","Pendant ce temps, fais cuire les pâtes dans l'eau bouillante salée.","Égoutte les pâtes et nappe-les de sauce.","Parsème de parmesan."]],
+["masse","de","Saumon, patate douce rôtie et brocoli",35,710,39,67,30,["150 g pavé de saumon","300 g patate douce","150 g brocoli","1 c. à s. huile d'olive","- sel, poivre, paprika"],["Préchauffe le four à 200 °C.","Coupe la patate douce en cubes, mélange-la avec la moitié de l'huile, le sel et le paprika.","Enfourne 15 minutes.","Ajoute le saumon et le brocoli sur la plaque, arrose du reste d'huile.","Remets au four 12 à 15 minutes, jusqu'à ce que le saumon soit cuit."]],
+["masse","de","Chili con carne et riz",35,765,49,95,20,["150 g bœuf haché 5 %","120 g haricots rouges (cuits)","150 g tomates concassées","80 g riz (cru)","0.5 oignon|oignons","1 c. à s. huile d'olive","- cumin, paprika, sel"],["Fais cuire le riz selon le paquet.","Émince l'oignon et fais-le revenir dans l'huile.","Ajoute le bœuf et fais-le dorer.","Ajoute les épices, les tomates et les haricots rouges égouttés.","Laisse mijoter 15 minutes à feu doux.","Sers le chili sur le riz."]],
+["masse","de","Wraps poulet, cheddar et crudités",15,705,53,66,22,["2 tortillas de blé|tortillas de blé","150 g blanc de poulet","30 g cheddar râpé","30 g sauce au yaourt","1 tomate|tomates","- quelques feuilles de salade"],["Coupe le poulet en lamelles et fais-le cuire à la poêle 8 minutes.","Coupe la tomate en dés.","Réchauffe les tortillas 20 secondes à la poêle.","Garnis-les de sauce au yaourt, salade, tomate, poulet et cheddar.","Roule les wraps bien serrés et coupe-les en deux."]],
+
+["masse","di","Riz sauté aux crevettes et œufs",20,760,53,85,23,["90 g riz (cru, cuit la veille si possible)","150 g crevettes décortiquées","2 œufs|œufs","100 g petits pois","1 c. à s. huile de sésame","2 c. à s. sauce soja","1 oignon nouveau|oignons nouveaux"],["Fais cuire le riz s'il n'est pas déjà prêt, puis laisse-le refroidir.","Fais chauffer l'huile dans un wok à feu vif.","Saisis les crevettes 2 minutes et réserve-les.","Brouille les œufs dans le wok, puis ajoute le riz et les petits pois.","Remets les crevettes, verse la sauce soja et saute 3 minutes.","Parsème d'oignon nouveau émincé."]],
+["masse","di","Steak, purée maison et haricots verts",30,640,45,63,22,["150 g rumsteck","300 g pommes de terre","100 ml lait","15 g beurre","150 g haricots verts","- sel, poivre, muscade"],["Épluche et coupe les pommes de terre, puis fais-les cuire 20 minutes dans l'eau salée.","Fais cuire les haricots verts 10 minutes à la vapeur ou dans l'eau.","Écrase les pommes de terre avec le lait chaud et le beurre, assaisonne.","Saisis le steak 2 à 3 minutes de chaque côté dans une poêle très chaude.","Laisse reposer 2 minutes avant de servir avec la purée et les haricots."]],
+["masse","di","Curry de poulet, pois chiches et lait de coco",30,855,56,95,24,["150 g blanc de poulet","120 g pois chiches (cuits)","100 ml lait de coco","100 g épinards","80 g riz (cru)","0.5 oignon|oignons","1 c. à s. curry en poudre"],["Fais cuire le riz.","Émince l'oignon et fais-le revenir dans une sauteuse.","Ajoute le poulet en dés et le curry, fais dorer 5 minutes.","Verse le lait de coco et les pois chiches égouttés, puis laisse mijoter 10 minutes.","Ajoute les épinards et laisse-les fondre 2 minutes.","Sers avec le riz."]],
+["masse","di","Burger maison et potatoes au four",35,700,46,72,28,["1 pain à burger|pains à burger","150 g steak haché 5 %","20 g cheddar","250 g pommes de terre","1 c. à s. huile d'olive","1 tomate|tomates","- salade, paprika, sel"],["Préchauffe le four à 210 °C.","Coupe les pommes de terre en quartiers, mélange-les avec l'huile, le paprika et le sel.","Enfourne 25 à 30 minutes en les retournant à mi-cuisson.","Cuis le steak à la poêle 3 minutes de chaque côté et pose le cheddar dessus en fin de cuisson.","Toaste le pain, puis monte le burger avec salade, tomate et steak.","Sers avec les potatoes."]],
+["masse","di","Pâtes au thon, tomates cerises et parmesan",15,775,58,90,20,["120 g pâtes (crues)","140 g thon au naturel (égoutté)","150 g tomates cerises","20 g parmesan","1 c. à s. huile d'olive","1 gousse d'ail|gousses d'ail","- basilic, sel, poivre"],["Fais cuire les pâtes dans l'eau bouillante salée.","Pendant ce temps, fais revenir l'ail émincé dans l'huile.","Ajoute les tomates cerises coupées en deux et laisse-les compoter 5 minutes.","Ajoute le thon émietté et réchauffe 1 minute.","Mélange avec les pâtes égouttées, le parmesan et le basilic."]],
+
+["perte","pd","Skyr aux fruits rouges et graines",3,270,24,26,5,["200 g skyr nature","100 g fruits rouges","15 g flocons d'avoine","10 g graines de chia"],["Verse le skyr dans un bol.","Ajoute les fruits rouges, frais ou décongelés.","Parsème de flocons d'avoine et de graines de chia."]],
+["perte","pd","Omelette épinards et feta",10,325,24,20,16,["2 œufs|œufs","1 blanc d'œuf|blancs d'œufs","60 g épinards frais","20 g feta","40 g pain complet","- sel, poivre"],["Bats les œufs et le blanc avec le sel et le poivre.","Fais tomber les épinards 1 minute dans une poêle antiadhésive.","Verse les œufs sur les épinards et laisse cuire à feu moyen.","Émiette la feta dessus et replie l'omelette.","Sers avec le pain complet grillé."]],
+["perte","pd","Porridge pomme-cannelle",10,365,20,57,6,["40 g flocons d'avoine","200 ml lait demi-écrémé","1 pomme|pommes","100 g fromage blanc 0 %","- cannelle"],["Coupe la pomme en petits dés.","Fais chauffer le lait, les flocons et la moitié de la pomme 5 minutes en remuant.","Hors du feu, ajoute le fromage blanc et mélange.","Termine avec le reste de pomme et la cannelle."]],
+["perte","pd","Tartine avocat et œufs pochés",12,305,17,21,17,["40 g pain complet","0.25 avocat|avocats","2 œufs|œufs","1 c. à s. vinaigre blanc","- tomates cerises, sel, piment d'Espelette"],["Porte une casserole d'eau à frémissement et ajoute le vinaigre.","Casse un œuf dans une tasse, crée un tourbillon dans l'eau et fais-le glisser au centre.","Laisse pocher 3 minutes, puis retire-le avec une écumoire. Répète avec le second œuf.","Fais griller le pain et écrase l'avocat dessus.","Dépose les œufs pochés, les tomates cerises, le sel et le piment."]],
+["perte","pd","Smoothie vert protéiné",5,270,26,29,4,["0.5 banane|bananes","50 g épinards frais","150 ml lait d'amande sans sucre","20 g whey vanille","100 g fromage blanc 0 %","15 g flocons d'avoine"],["Mets tous les ingrédients dans le blender.","Mixe 45 secondes jusqu'à ce que les épinards soient bien fondus.","Ajoute quelques glaçons si tu le veux plus frais."]],
+
+["perte","co","Pomme et amandes",1,170,3,21,8,["1 pomme|pommes","15 g amandes"],["Lave et coupe la pomme en quartiers.","Accompagne-la des amandes, à croquer lentement."]],
+["perte","co","Crudités et houmous",8,165,5,14,10,["150 g carottes et concombre","40 g houmous"],["Épluche les carottes et coupe-les en bâtonnets avec le concombre.","Verse le houmous dans un petit pot.","Trempe les bâtonnets dans le houmous."]],
+["perte","co","Fromage blanc, fraises et cannelle",3,120,11,14,1,["150 g fromage blanc 0 %","80 g fraises","- cannelle"],["Équeute et coupe les fraises.","Verse le fromage blanc dans un bol.","Ajoute les fraises et saupoudre de cannelle."]],
+["perte","co","Œufs durs et tomates cerises",12,160,13,4,10,["2 œufs|œufs","100 g tomates cerises","- sel, poivre"],["Plonge les œufs dans l'eau bouillante et cuis-les 10 minutes.","Refroidis-les dans l'eau froide puis écale-les.","Sers-les avec les tomates cerises, le sel et le poivre."]],
+["perte","co","Galettes de riz au thon",5,160,17,16,2,["2 galettes de riz|galettes de riz","60 g thon au naturel","10 g fromage frais léger","- concombre, ciboulette"],["Mélange le thon émietté avec le fromage frais et la ciboulette.","Tartine les galettes de riz.","Ajoute quelques rondelles de concombre."]],
+
+["perte","de","Salade de poulet au quinoa",20,360,34,32,10,["40 g quinoa (cru)","120 g blanc de poulet","150 g crudités (tomate, concombre, poivron)","1 c. à c. huile d'olive","- jus de citron, sel, poivre"],["Rince le quinoa et fais-le cuire 12 minutes dans l'eau, puis laisse-le refroidir.","Fais cuire le poulet à la poêle ou à la vapeur, puis coupe-le en dés.","Coupe les crudités en petits morceaux.","Mélange le quinoa, le poulet et les crudités.","Assaisonne avec l'huile, le citron, le sel et le poivre."]],
+["perte","de","Buddha bowl lentilles et patate douce",30,395,18,55,12,["150 g lentilles (cuites)","100 g patate douce","80 g chou rouge","0.25 avocat|avocats","10 g tahini (purée de sésame)","- citron, cumin, sel"],["Préchauffe le four à 200 °C.","Coupe la patate douce en cubes, assaisonne de cumin et enfourne 20 minutes.","Émince finement le chou rouge.","Délaye le tahini avec le citron et un peu d'eau pour faire une sauce.","Dresse le bol : lentilles, patate douce, chou, avocat, puis la sauce."]],
+["perte","de","Cabillaud en papillote et légumes",30,390,33,48,6,["150 g cabillaud","200 g courgette et poivron","1 c. à c. huile d'olive","50 g riz (cru)","- citron, aneth, sel, poivre"],["Préchauffe le four à 200 °C et fais cuire le riz.","Coupe les légumes en fines lamelles.","Dépose les légumes sur une feuille de papier cuisson, puis le cabillaud par-dessus.","Ajoute l'huile, le citron, l'aneth, le sel et le poivre, puis ferme la papillote.","Enfourne 15 à 18 minutes.","Sers avec le riz."]],
+["perte","de","Wok de bœuf aux légumes",20,415,33,44,10,["120 g bœuf émincé maigre","250 g légumes pour wok","40 g nouilles de riz (crues)","1 c. à c. huile","2 c. à s. sauce soja","- gingembre, ail"],["Fais tremper ou cuire les nouilles selon le paquet.","Fais chauffer l'huile dans un wok à feu vif.","Saisis le bœuf 2 minutes et réserve-le.","Fais sauter les légumes avec l'ail et le gingembre 5 minutes.","Ajoute le bœuf, les nouilles et la sauce soja, puis mélange 1 minute."]],
+["perte","de","Salade niçoise allégée",20,370,36,25,13,["100 g thon au naturel","1 œuf|œufs","100 g haricots verts","100 g tomates","100 g pommes de terre","10 g olives noires","1 c. à c. huile d'olive","- vinaigre, sel, poivre"],["Fais cuire les pommes de terre 15 minutes et l'œuf 10 minutes.","Fais cuire les haricots verts 8 minutes, puis passe-les sous l'eau froide.","Coupe les tomates, les pommes de terre et l'œuf.","Dispose tous les ingrédients dans une assiette avec le thon et les olives.","Assaisonne d'huile, de vinaigre, de sel et de poivre."]],
+
+["perte","di","Velouté de lentilles corail et carotte",30,295,14,46,4,["50 g lentilles corail","200 g carottes","0.5 oignon|oignons","50 ml lait de coco léger","400 ml eau","- cumin, curcuma, sel"],["Épluche et coupe les carottes et l'oignon.","Fais-les revenir 2 minutes dans une casserole avec les épices.","Ajoute les lentilles rincées et l'eau.","Laisse cuire 20 minutes à feu moyen.","Ajoute le lait de coco et mixe jusqu'à obtenir un velouté lisse."]],
+["perte","di","Saumon, brocoli et quinoa",25,430,34,29,18,["120 g pavé de saumon","200 g brocoli","30 g quinoa (cru)","- citron, sel, poivre"],["Fais cuire le quinoa 12 minutes dans l'eau.","Cuis le brocoli 8 minutes à la vapeur.","Fais cuire le saumon à la poêle côté peau, 4 minutes, puis 2 minutes de l'autre côté.","Dresse avec le quinoa et le brocoli, puis arrose de citron."]],
+["perte","di","Poulet au citron et haricots verts",25,345,41,27,7,["150 g blanc de poulet","200 g haricots verts","100 g pommes de terre","1 c. à c. huile d'olive","1 gousse d'ail|gousses d'ail","- jus de citron, thym, sel"],["Fais cuire les pommes de terre en morceaux 15 minutes à l'eau.","Fais cuire les haricots verts 10 minutes.","Dore le poulet dans l'huile avec l'ail et le thym, 6 minutes de chaque côté.","Arrose de jus de citron en fin de cuisson.","Sers avec les haricots verts et les pommes de terre."]],
+["perte","di","Omelette courgettes et champignons",15,280,27,7,14,["2 œufs|œufs","2 blancs d'œufs|blancs d'œufs","150 g courgette","100 g champignons","15 g parmesan","- sel, poivre, persil"],["Coupe la courgette et les champignons en fines tranches.","Fais-les revenir 6 minutes dans une poêle antiadhésive.","Bats les œufs et les blancs avec le sel, le poivre et le persil.","Verse sur les légumes et laisse cuire à feu doux à couvert 5 minutes.","Parsème de parmesan avant de servir."]],
+["perte","di","Curry de légumes et tofu",25,425,26,42,15,["150 g tofu ferme","250 g courgette et poivron","50 ml lait de coco léger","40 g riz basmati (cru)","1 c. à c. pâte de curry","- coriandre, sel"],["Fais cuire le riz.","Coupe le tofu en cubes et fais-le dorer à la poêle 5 minutes.","Ajoute les légumes coupés et la pâte de curry, fais revenir 5 minutes.","Verse le lait de coco et laisse mijoter 8 minutes.","Sers avec le riz et la coriandre."]],
+
+["masse","pd","Pain perdu aux fruits rouges",15,645,28,71,27,["100 g pain complet rassis","2 œufs|œufs","150 ml lait entier","10 g beurre","15 g sirop d'érable","100 g fruits rouges","- cannelle"],["Bats les œufs avec le lait et la cannelle dans une assiette creuse.","Trempe les tranches de pain des deux côtés dans le mélange.","Fais fondre le beurre dans une poêle à feu moyen.","Dore les tranches 2 à 3 minutes de chaque côté.","Sers avec les fruits rouges et le sirop d'érable."]],
+["masse","pd","Bircher muesli pomme et noisettes",10,760,32,86,30,["80 g muesli","200 g yaourt grec","100 ml lait","1 pomme|pommes","20 g noisettes"],["La veille, mélange le muesli, le yaourt grec et le lait.","Râpe la pomme et ajoute-la au mélange.","Couvre et laisse au réfrigérateur toute la nuit.","Le matin, concasse les noisettes et parsème-les sur le muesli."]],
+["masse","pd","Œufs brouillés, avocat et pain de campagne",10,620,29,56,31,["3 œufs|œufs","100 g pain de campagne","0.5 avocat|avocats","5 g beurre","- sel, poivre, ciboulette"],["Bats les œufs avec le sel et le poivre.","Fais fondre le beurre à feu doux et verse les œufs.","Remue doucement avec une spatule 3 minutes, jusqu'à ce qu'ils soient crémeux.","Fais griller le pain et dépose l'avocat en tranches.","Ajoute les œufs brouillés et la ciboulette."]],
+["masse","pd","Galettes de sarrasin complètes",20,730,45,70,32,["100 g farine de sarrasin","200 ml eau","2 œufs|œufs","60 g jambon","30 g emmental râpé","10 g beurre","- sel"],["Mélange la farine, l'eau et le sel jusqu'à obtenir une pâte lisse.","Fais chauffer une poêle beurrée et verse une louche de pâte en l'étalant finement.","Après 1 minute, casse un œuf au centre et ajoute jambon et emmental autour.","Laisse cuire jusqu'à ce que le blanc soit pris, puis replie les bords.","Répète pour la seconde galette."]],
+["masse","pd","Riz au lait protéiné à la vanille",35,635,37,89,14,["70 g riz rond","350 ml lait entier","25 g whey vanille","15 g sucre","- 1 gousse de vanille ou quelques gouttes d'extrait"],["Rince le riz et fais-le blanchir 2 minutes dans l'eau bouillante, puis égoutte-le.","Porte le lait à frémissement avec la vanille et le sucre.","Ajoute le riz et laisse cuire 25 minutes à feu très doux en remuant souvent.","Hors du feu, laisse tiédir 5 minutes puis incorpore la whey.","Sers tiède ou froid."]],
+
+["masse","co","Tartine beurre d'amande et banane",3,455,14,65,16,["80 g pain complet","25 g beurre d'amande","1 banane|bananes","- cannelle"],["Fais griller le pain.","Tartine-le de beurre d'amande.","Ajoute la banane en rondelles et un peu de cannelle."]],
+["masse","co","Skyr chocolat et noisettes",3,410,34,26,18,["250 g skyr nature","15 g cacao non sucré","25 g noisettes","15 g miel"],["Mélange le skyr avec le cacao et le miel.","Concasse les noisettes.","Parsème-les sur le skyr."]],
+["masse","co","Barres de céréales maison",25,570,15,63,28,["50 g flocons d'avoine","20 g beurre de cacahuète","20 g miel","20 g pépites de chocolat","15 g graines de tournesol"],["Préchauffe le four à 180 °C.","Fais tiédir le beurre de cacahuète et le miel pour les rendre plus liquides.","Mélange-les avec les flocons et les graines, puis ajoute les pépites.","Tasse la préparation dans un petit moule recouvert de papier cuisson.","Enfourne 15 minutes, laisse refroidir complètement puis coupe en 2 barres."]],
+["masse","co","Smoothie mangue, avoine et yaourt grec",5,525,29,58,19,["150 g mangue","200 g yaourt grec","30 g flocons d'avoine","200 ml lait entier"],["Coupe la mangue en morceaux, fraîche ou surgelée.","Mets tous les ingrédients dans le blender.","Mixe jusqu'à obtenir une texture bien lisse."]],
+["masse","co","Wrap thon et avocat",5,450,32,43,16,["1 tortilla de blé|tortillas de blé","100 g thon au naturel","0.5 avocat|avocats","40 g maïs","- jus de citron, sel"],["Écrase l'avocat avec le citron et le sel.","Étale-le sur la tortilla.","Ajoute le thon émietté et le maïs.","Roule le wrap bien serré."]],
+
+["masse","de","Poulet teriyaki et nouilles sautées",25,765,58,85,17,["100 g nouilles aux œufs (crues)","180 g blanc de poulet","150 g légumes (poivron, carotte, brocoli)","2 c. à s. sauce teriyaki","1 c. à s. huile","- graines de sésame"],["Fais cuire les nouilles selon le paquet et égoutte-les.","Coupe le poulet en lamelles et les légumes en petits morceaux.","Saisis le poulet dans l'huile à feu vif 5 minutes.","Ajoute les légumes et fais sauter 4 minutes.","Ajoute les nouilles et la sauce teriyaki, mélange 1 minute.","Parsème de sésame."]],
+["masse","de","Hachis parmentier",45,715,48,59,30,["150 g bœuf haché 5 %","300 g pommes de terre","100 ml lait","15 g beurre","30 g emmental râpé","0.5 oignon|oignons","- sel, poivre, muscade"],["Fais cuire les pommes de terre épluchées 20 minutes dans l'eau salée.","Préchauffe le four à 200 °C.","Fais revenir l'oignon émincé puis le bœuf, assaisonne.","Écrase les pommes de terre avec le lait chaud et le beurre.","Dans un plat, mets la viande puis la purée et l'emmental.","Enfourne 15 minutes jusqu'à ce que le dessus soit doré."]],
+["masse","de","Burrito bowl au poulet",30,790,59,102,14,["90 g riz (cru)","150 g blanc de poulet","100 g haricots noirs (cuits)","50 g maïs","30 g cheddar râpé","50 g salsa tomate","- cumin, paprika, citron vert"],["Fais cuire le riz et arrose-le d'un peu de citron vert.","Assaisonne le poulet avec le cumin et le paprika.","Fais-le cuire à la poêle 10 minutes puis coupe-le en lamelles.","Réchauffe les haricots noirs et le maïs.","Dresse le bol : riz, poulet, haricots, maïs, salsa et cheddar."]],
+["masse","de","Pâtes carbonara",20,810,46,86,31,["120 g pâtes (crues)","2 œufs|œufs","70 g lardons","25 g parmesan râpé","- poivre noir"],["Fais cuire les pâtes dans l'eau bouillante salée.","Fais dorer les lardons à sec dans une poêle.","Bats les œufs avec le parmesan et beaucoup de poivre.","Égoutte les pâtes en gardant un petit verre d'eau de cuisson.","Hors du feu, mélange les pâtes, les lardons et les œufs, en ajoutant un peu d'eau pour une sauce crémeuse."]],
+["masse","de","Couscous de dinde et pois chiches",30,835,60,109,17,["100 g semoule","160 g escalope de dinde","200 g légumes (courgette, carotte)","100 g pois chiches (cuits)","1 c. à s. huile d'olive","300 ml bouillon","- ras-el-hanout, sel"],["Coupe la dinde en morceaux et les légumes en gros dés.","Fais dorer la dinde dans l'huile avec le ras-el-hanout.","Ajoute les légumes, les pois chiches et le bouillon, laisse mijoter 15 minutes.","Verse le même volume d'eau bouillante salée que de semoule sur la semoule, couvre 5 minutes.","Égrène la semoule à la fourchette et sers avec la dinde et les légumes."]],
+
+["masse","di","Risotto poulet et champignons",35,720,55,80,17,["100 g riz arborio","150 g blanc de poulet","150 g champignons","500 ml bouillon de volaille","25 g parmesan râpé","10 g beurre","0.5 oignon|oignons"],["Fais chauffer le bouillon dans une casserole.","Fais revenir l'oignon émincé et le poulet en dés dans une sauteuse.","Ajoute les champignons et le riz, mélange 2 minutes.","Verse le bouillon louche par louche en attendant qu'il soit absorbé, pendant 18 minutes.","Hors du feu, ajoute le beurre et le parmesan, puis mélange."]],
+["masse","di","Pizza maison pâte express",30,675,42,80,19,["100 g farine","100 g yaourt grec","1 c. à c. levure chimique","80 g coulis de tomate","60 g mozzarella","60 g jambon","- origan, sel"],["Préchauffe le four à 220 °C.","Mélange la farine, la levure, le sel et le yaourt jusqu'à former une boule.","Étale la pâte finement sur du papier cuisson.","Garnis de coulis, de jambon, de mozzarella et d'origan.","Enfourne 12 à 15 minutes jusqu'à ce que la pâte soit dorée."]],
+["masse","di","Filet mignon de porc, riz et carottes",35,705,47,84,17,["180 g filet mignon de porc","90 g riz (cru)","200 g carottes","1 c. à s. huile d'olive","1 c. à c. moutarde","- thym, sel, poivre"],["Fais cuire le riz.","Coupe les carottes en rondelles et fais-les cuire 15 minutes à la vapeur.","Coupe le filet mignon en médaillons et badigeonne-les de moutarde.","Saisis-les dans l'huile avec le thym 4 minutes de chaque côté.","Sers avec le riz et les carottes."]],
+["masse","di","Quesadillas poulet et haricots rouges",20,760,55,77,24,["2 tortillas de blé|tortillas de blé","120 g blanc de poulet","80 g haricots rouges (cuits)","40 g cheddar râpé","- paprika, cumin"],["Fais cuire le poulet avec les épices, puis effiloche-le.","Écrase grossièrement les haricots rouges.","Étale les haricots sur une tortilla, ajoute poulet et cheddar, puis couvre de la seconde tortilla.","Dore à la poêle 3 minutes de chaque côté en appuyant légèrement.","Coupe en parts."]],
+["masse","di","Gnocchis et boulettes de bœuf à la tomate",30,760,49,90,20,["250 g gnocchis","150 g bœuf haché 5 %","150 g coulis de tomate","20 g parmesan","1 c. à c. huile d'olive","- basilic, sel, poivre"],["Assaisonne le bœuf et forme une dizaine de petites boulettes.","Dore-les dans l'huile 5 minutes.","Ajoute le coulis et laisse mijoter 10 minutes.","Fais cuire les gnocchis dans l'eau bouillante jusqu'à ce qu'ils remontent.","Égoutte-les et mélange-les à la sauce, puis ajoute le parmesan et le basilic."]],
+
+["perte","pd","Pancakes avoine et blancs d'œufs",15,305,25,44,3,["40 g flocons d'avoine","3 blancs d'œufs|blancs d'œufs","0.5 banane|bananes","0.5 c. à c. levure chimique","100 g fromage blanc 0 %"],["Mixe les flocons, les blancs, la banane et la levure.","Fais chauffer une poêle antiadhésive à feu moyen.","Verse de petites louches de pâte et cuis 2 minutes de chaque côté.","Sers avec le fromage blanc."]],
+["perte","pd","Muffins aux œufs et légumes",25,280,23,6,19,["3 œufs|œufs","80 g poivron","50 g épinards frais","20 g feta","- sel, poivre"],["Préchauffe le four à 180 °C.","Coupe le poivron en petits dés et hache les épinards.","Bats les œufs, ajoute les légumes, la feta émiettée, le sel et le poivre.","Répartis dans 3 moules à muffins en silicone.","Enfourne 18 à 20 minutes."]],
+["perte","pd","Fromage blanc, kiwi et muesli",3,235,18,33,2,["200 g fromage blanc 0 %","1 kiwi|kiwis","25 g muesli sans sucre ajouté"],["Épluche et coupe le kiwi en dés.","Verse le fromage blanc dans un bol.","Ajoute le kiwi et le muesli."]],
+["perte","pd","Tartine cottage cheese et tomate",5,210,15,22,5,["40 g pain de seigle","100 g cottage cheese","1 tomate|tomates","- basilic, sel, poivre"],["Fais griller le pain de seigle.","Étale le cottage cheese dessus.","Ajoute la tomate en rondelles, le basilic, le sel et le poivre."]],
+["perte","pd","Chia pudding mangue",5,235,14,18,9,["20 g graines de chia","200 ml lait d'amande sans sucre","100 g skyr nature","80 g mangue"],["La veille, mélange les graines de chia et le lait d'amande.","Remue à nouveau après 5 minutes pour éviter les grumeaux.","Laisse au réfrigérateur toute la nuit.","Le matin, ajoute le skyr et la mangue en dés."]],
+
+["perte","co","Edamame au sel",6,120,11,9,5,["100 g edamame décortiqués (surgelés)","- fleur de sel"],["Plonge les edamame 4 minutes dans l'eau bouillante.","Égoutte-les et saupoudre-les de fleur de sel."]],
+["perte","co","Concombre et tzatziki maison",8,80,10,7,0,["150 g concombre","100 g yaourt grec 0 %","- ail, menthe, citron, sel"],["Râpe un quart du concombre et presse-le pour retirer l'eau.","Mélange-le au yaourt avec l'ail, la menthe, le citron et le sel.","Coupe le reste du concombre en bâtonnets pour tremper."]],
+["perte","co","Roulés de dinde au fromage frais",5,95,15,2,2,["60 g blanc de dinde (4 tranches)","20 g fromage frais léger","- bâtonnets de concombre, ciboulette"],["Tartine chaque tranche de dinde de fromage frais.","Ajoute un bâtonnet de concombre et un peu de ciboulette.","Roule les tranches bien serrées."]],
+["perte","co","Poire et cottage cheese",3,200,12,28,4,["1 poire|poires","100 g cottage cheese","- cannelle"],["Coupe la poire en dés.","Mélange-la au cottage cheese.","Saupoudre de cannelle."]],
+["perte","co","Pois chiches rôtis aux épices",30,150,7,21,4,["80 g pois chiches (cuits)","0.5 c. à c. huile d'olive","- paprika, cumin, sel"],["Préchauffe le four à 200 °C.","Rince, égoutte et sèche bien les pois chiches.","Mélange-les avec l'huile et les épices.","Enfourne 25 minutes en remuant à mi-cuisson, jusqu'à ce qu'ils soient croustillants."]],
+
+["perte","de","Poke bowl au thon",20,435,37,51,8,["50 g riz (cru)","100 g thon frais","80 g edamame","100 g concombre et carotte","1 c. à s. sauce soja","5 g graines de sésame"],["Fais cuire le riz et laisse-le tiédir.","Coupe le thon en cubes et fais-le mariner dans la sauce soja 10 minutes.","Fais cuire les edamame 4 minutes.","Coupe le concombre en dés et râpe la carotte.","Dresse le bol et parsème de sésame."]],
+["perte","de","Salade de pois chiches et feta",10,400,18,46,16,["150 g pois chiches (cuits)","30 g feta","150 g concombre et tomate","0.25 oignon rouge|oignons rouges","1 c. à c. huile d'olive","- persil, citron, sel"],["Rince et égoutte les pois chiches.","Coupe le concombre, la tomate et l'oignon en dés.","Mélange le tout avec le persil.","Émiette la feta par-dessus.","Assaisonne d'huile, de citron et de sel."]],
+["perte","de","Dinde au curry et chou-fleur",25,315,44,14,7,["150 g escalope de dinde","250 g chou-fleur","100 g yaourt nature 0 %","1 c. à c. curry","1 c. à c. huile d'olive","- coriandre, sel"],["Détaille le chou-fleur en petits bouquets et cuis-les 10 minutes à la vapeur.","Coupe la dinde en dés et dore-la dans l'huile avec le curry.","Ajoute le chou-fleur et mélange 2 minutes.","Hors du feu, incorpore le yaourt.","Parsème de coriandre."]],
+["perte","de","Wrap léger au poulet",15,300,30,30,5,["1 tortilla complète|tortillas complètes","100 g blanc de poulet","30 g yaourt nature 0 %","- salade, tomate, citron, sel"],["Fais cuire le poulet à la poêle et coupe-le en lamelles.","Mélange le yaourt avec le citron et le sel.","Étale la sauce sur la tortilla.","Ajoute salade, tomate et poulet, puis roule le wrap."]],
+["perte","de","Crevettes, courgettes et riz complet",25,360,36,36,8,["150 g crevettes décortiquées","250 g courgettes","40 g riz complet (cru)","1 c. à c. huile d'olive","1 gousse d'ail|gousses d'ail","- persil, sel"],["Fais cuire le riz complet selon le paquet.","Coupe les courgettes en demi-rondelles.","Fais-les revenir dans l'huile avec l'ail 6 minutes.","Ajoute les crevettes et cuis 3 minutes.","Sers avec le riz et le persil."]],
+
+["perte","di","Soupe thaï au poulet",25,370,31,32,10,["120 g blanc de poulet","200 g légumes (champignons, poivron, pak choï)","100 ml lait de coco léger","500 ml bouillon","30 g vermicelles de riz","- citronnelle, gingembre, citron vert"],["Porte le bouillon à ébullition avec la citronnelle et le gingembre.","Ajoute le poulet en fines lamelles et cuis 5 minutes.","Ajoute les légumes et le lait de coco, laisse frémir 5 minutes.","Ajoute les vermicelles et laisse cuire 3 minutes.","Termine avec un filet de citron vert."]],
+["perte","di","Colin et purée de chou-fleur",25,305,38,12,10,["150 g dos de colin","300 g chou-fleur","50 ml lait","10 g parmesan","1 c. à c. huile d'olive","- citron, sel, poivre"],["Fais cuire le chou-fleur 15 minutes à la vapeur.","Mixe-le avec le lait chaud et le parmesan, assaisonne.","Fais cuire le colin dans l'huile 3 minutes de chaque côté.","Sers sur la purée avec un filet de citron."]],
+["perte","di","Courgettes farcies au bœuf",40,300,35,13,12,["2 courgettes|courgettes","120 g bœuf haché 5 %","80 g coulis de tomate","20 g emmental râpé","- herbes de Provence, sel"],["Préchauffe le four à 200 °C.","Coupe les courgettes en deux et creuse-les à la cuillère.","Fais revenir le bœuf avec la chair des courgettes hachée et les herbes.","Ajoute le coulis, puis farcis les courgettes.","Parsème d'emmental et enfourne 25 minutes."]],
+["perte","di","Salade tiède de lentilles et œuf",20,300,21,31,11,["150 g lentilles (cuites)","1 œuf|œufs","100 g pousses d'épinards","1 échalote|échalotes","1 c. à c. huile d'olive","1 c. à c. moutarde","- vinaigre, sel"],["Fais cuire l'œuf 6 minutes pour un jaune coulant, puis écale-le.","Réchauffe les lentilles.","Prépare la vinaigrette avec l'huile, la moutarde, le vinaigre et l'échalote hachée.","Mélange les lentilles tièdes avec les épinards et la vinaigrette.","Dépose l'œuf coupé en deux par-dessus."]],
+["perte","di","Brochettes de poulet tandoori et boulgour",30,330,41,29,3,["150 g blanc de poulet","50 g yaourt nature 0 %","30 g boulgour (cru)","200 g concombre et tomate","1 c. à c. épices tandoori","- citron, menthe"],["Coupe le poulet en cubes et fais-le mariner dans le yaourt et les épices 10 minutes.","Fais cuire le boulgour 10 minutes dans l'eau.","Enfile le poulet sur des brochettes.","Cuis-les à la poêle ou au four 10 à 12 minutes en les retournant.","Sers avec le boulgour, la salade concombre-tomate, le citron et la menthe."]],
+
+["masse","pd","Crêpes au fromage blanc et confiture",20,630,36,68,23,["60 g farine","2 œufs|œufs","200 ml lait entier","150 g fromage blanc","15 g confiture","- 1 pincée de sel"],["Mélange la farine et le sel, puis ajoute les œufs.","Verse le lait petit à petit en fouettant pour éviter les grumeaux.","Laisse reposer 10 minutes si tu as le temps.","Cuis les crêpes dans une poêle légèrement huilée, 1 minute de chaque côté.","Garnis-les de fromage blanc et de confiture."]],
+["masse","pd","Granola maison, yaourt grec et banane",25,580,26,69,22,["40 g flocons d'avoine","10 g amandes","10 g miel","5 g huile de coco","200 g yaourt grec","1 banane|bananes"],["Préchauffe le four à 170 °C.","Mélange les flocons, les amandes concassées, le miel et l'huile fondue.","Étale sur une plaque et enfourne 15 minutes en remuant à mi-cuisson.","Laisse refroidir pour que le granola devienne croustillant.","Sers sur le yaourt grec avec la banane en rondelles."]],
+["masse","pd","Breakfast burrito",15,610,36,46,30,["1 tortilla de blé|tortillas de blé","3 œufs|œufs","60 g haricots noirs (cuits)","30 g cheddar râpé","- salsa, sel, poivre"],["Bats les œufs avec le sel et le poivre.","Brouille-les à feu doux dans une poêle.","Réchauffe les haricots noirs.","Garnis la tortilla d'œufs, de haricots, de cheddar et de salsa.","Roule-la bien serrée et dore-la 1 minute à la poêle."]],
+["masse","pd","Shakshuka et pain",25,570,28,52,27,["3 œufs|œufs","200 g tomates concassées","0.5 poivron|poivrons","0.5 oignon|oignons","1 c. à s. huile d'olive","80 g pain","- cumin, paprika, sel"],["Fais revenir l'oignon et le poivron émincés dans l'huile 5 minutes.","Ajoute les épices et les tomates, laisse mijoter 10 minutes.","Creuse 3 puits dans la sauce et casse un œuf dans chacun.","Couvre et cuis 5 à 6 minutes, jusqu'à ce que les blancs soient pris.","Sers avec le pain pour saucer."]],
+["masse","pd","Gaufres protéinées",20,710,48,70,26,["70 g farine","30 g whey vanille","2 œufs|œufs","150 ml lait entier","10 g beurre fondu","1 c. à c. levure chimique","15 g sirop d'érable"],["Préchauffe le gaufrier.","Mélange la farine, la whey et la levure.","Ajoute les œufs, le lait et le beurre fondu, puis fouette.","Verse la pâte dans le gaufrier et cuis 3 à 4 minutes par gaufre.","Sers avec le sirop d'érable."]],
+["masse","pd","Smoothie bowl banane et cacahuète",8,665,39,76,23,["1.5 banane surgelée|bananes surgelées","200 ml lait entier","30 g whey","20 g beurre de cacahuète","30 g granola"],["Mixe les bananes surgelées, le lait, la whey et la moitié du beurre de cacahuète.","Le mélange doit être épais : ajoute le lait petit à petit.","Verse dans un bol.","Garnis de granola et du reste de beurre de cacahuète."]],
+["masse","pd","Croque-monsieur complet",15,540,33,43,26,["100 g pain de mie complet (4 tranches)","60 g jambon","40 g emmental râpé","10 g beurre"],["Beurre légèrement l'extérieur des tranches de pain.","Garnis 2 tranches de jambon et d'emmental, puis referme.","Dore les croques à la poêle 3 minutes de chaque côté à feu moyen.","Sers bien chaud."]],
+["masse","pd","Tortilla espagnole",30,575,27,55,26,["3 œufs|œufs","200 g pommes de terre","0.5 oignon|oignons","1 c. à s. huile d'olive","40 g pain","- sel, poivre"],["Coupe les pommes de terre en fines tranches et l'oignon en lamelles.","Fais-les cuire dans l'huile à feu doux 15 minutes à couvert.","Bats les œufs, ajoute les pommes de terre et l'oignon.","Remets dans la poêle et cuis 5 minutes à feu doux.","Retourne la tortilla avec une assiette et cuis 3 minutes de l'autre côté.","Sers avec le pain."]],
+["masse","pd","Muffins banane et avoine",30,575,24,74,19,["60 g flocons d'avoine","1 banane|bananes","1 œuf|œufs","100 g yaourt grec","15 g pépites de chocolat","0.5 c. à c. levure chimique"],["Préchauffe le four à 180 °C.","Écrase la banane, puis ajoute l'œuf et le yaourt.","Incorpore les flocons, la levure et les pépites.","Répartis dans 3 moules à muffins.","Enfourne 20 minutes."]],
+["masse","pd","Bol cottage cheese, ananas et granola",5,615,38,58,26,["250 g cottage cheese","150 g ananas","20 g noix de cajou","40 g granola"],["Coupe l'ananas en dés.","Verse le cottage cheese dans un bol.","Ajoute l'ananas, les noix de cajou et le granola."]],
+
+["masse","co","Yaourt grec, banane, noix et miel",3,470,19,47,23,["200 g yaourt grec","1 banane|bananes","20 g noix","15 g miel"],["Verse le yaourt dans un bol.","Ajoute la banane en rondelles et les noix concassées.","Arrose de miel."]],
+["masse","co","Sandwich poulet, avocat et fromage",8,450,37,39,16,["80 g pain complet","100 g poulet cuit","0.25 avocat|avocats","20 g emmental en tranche","- salade"],["Écrase l'avocat sur une tranche de pain.","Ajoute la salade, le poulet en tranches et le fromage.","Referme et coupe en deux."]],
+["masse","co","Galettes de riz, cacahuète et banane",3,390,9,62,13,["3 galettes de riz|galettes de riz","25 g beurre de cacahuète","1 banane|bananes","10 g miel"],["Tartine les galettes de beurre de cacahuète.","Dépose la banane en rondelles.","Ajoute un filet de miel."]],
+["masse","co","Chocolat chaud protéiné",5,370,29,26,14,["300 ml lait entier","15 g cacao non sucré","20 g whey chocolat","10 g sucre"],["Fais chauffer le lait sans le faire bouillir.","Mélange le cacao, la whey et le sucre avec un peu de lait chaud pour faire une pâte.","Ajoute le reste du lait en fouettant."]],
+["masse","co","Muffin anglais œufs et cheddar",10,390,28,26,19,["1 muffin anglais|muffins anglais","2 œufs|œufs","20 g cheddar","- sel, poivre"],["Fais griller le muffin anglais.","Cuis les œufs au plat ou brouillés.","Garnis le muffin des œufs et du cheddar, qui va fondre."]],
+["masse","co","Overnight oats cacahuète et confiture",5,525,20,61,21,["60 g flocons d'avoine","200 ml lait entier","20 g beurre de cacahuète","20 g confiture de fruits rouges"],["La veille, mélange les flocons et le lait dans un bocal.","Ajoute le beurre de cacahuète et mélange.","Dépose la confiture sur le dessus.","Laisse au réfrigérateur toute la nuit."]],
+["masse","co","Pita houmous et poulet",5,405,28,40,14,["1 pain pita|pains pita","50 g houmous","80 g poulet cuit","- crudités"],["Réchauffe la pita et ouvre-la.","Tartine l'intérieur de houmous.","Garnis de poulet et de crudités."]],
+["masse","co","Comté, crackers et raisin",3,450,15,52,20,["40 g comté","40 g crackers complets","150 g raisin"],["Coupe le comté en bâtonnets.","Sers avec les crackers et le raisin."]],
+["masse","co","Shaker cacao, banane et fromage blanc",5,575,42,59,18,["250 ml lait entier","150 g fromage blanc","25 g whey chocolat","15 g cacao non sucré","1 banane|bananes","15 g miel"],["Verse le lait dans le blender, puis ajoute la whey.","Ajoute le fromage blanc, le cacao, la banane et le miel.","Mixe 45 secondes jusqu'à obtenir une texture lisse.","Bois-le tout de suite ou garde-le au réfrigérateur 24 heures maximum."]],
+["masse","co","Cookies avoine et banane",20,560,14,77,21,["1 banane|bananes","60 g flocons d'avoine","20 g pépites de chocolat","20 g beurre d'amande"],["Préchauffe le four à 180 °C.","Écrase la banane, puis ajoute le beurre d'amande, les flocons et les pépites.","Forme 4 à 5 cookies sur une plaque recouverte de papier cuisson.","Enfourne 12 à 15 minutes."]],
+
+["masse","de","Bowl saumon teriyaki et riz",25,760,38,78,31,["150 g pavé de saumon","90 g riz (cru)","0.5 avocat|avocats","100 g concombre","1 c. à s. sauce teriyaki","- sésame"],["Fais cuire le riz.","Coupe le saumon en cubes et fais-le cuire 5 minutes à la poêle.","Ajoute la sauce teriyaki et laisse caraméliser 1 minute.","Coupe l'avocat et le concombre.","Dresse le bol et parsème de sésame."]],
+["masse","de","Escalope de dinde panée et pâtes",30,790,59,94,20,["160 g escalope de dinde","30 g chapelure","1 œuf|œufs","1 c. à s. huile","100 g pâtes (crues)","- sauce tomate, sel"],["Fais cuire les pâtes.","Bats l'œuf dans une assiette et mets la chapelure dans une autre.","Passe l'escalope dans l'œuf puis dans la chapelure.","Dore-la dans l'huile 4 minutes de chaque côté.","Sers avec les pâtes et un peu de sauce tomate."]],
+["masse","de","Poulet basquaise et riz",40,690,50,85,15,["180 g blanc de poulet","1 poivron|poivrons","150 g tomates concassées","0.5 oignon|oignons","1 c. à s. huile d'olive","90 g riz (cru)","- piment d'Espelette, ail, sel"],["Coupe le poulet en morceaux et dore-le dans l'huile.","Ajoute l'oignon, l'ail et le poivron en lamelles, fais revenir 5 minutes.","Verse les tomates et le piment, laisse mijoter 20 minutes.","Pendant ce temps, fais cuire le riz.","Sers le poulet avec sa sauce sur le riz."]],
+["masse","de","Dahl de lentilles corail et riz",35,785,29,116,22,["80 g lentilles corail","100 ml lait de coco","200 g tomates concassées","80 g riz (cru)","0.5 oignon|oignons","- curry, curcuma, gingembre, sel"],["Fais revenir l'oignon avec les épices.","Ajoute les lentilles rincées, les tomates et 250 ml d'eau.","Laisse cuire 20 minutes en remuant.","Ajoute le lait de coco et poursuis 5 minutes.","Sers avec le riz."]],
+["masse","de","Gratin de pâtes jambon-fromage",35,800,47,101,22,["120 g pâtes (crues)","80 g jambon","150 ml lait","10 g maïzena","40 g emmental râpé","- muscade, sel"],["Préchauffe le four à 200 °C et fais cuire les pâtes.","Délaye la maïzena dans le lait froid, puis chauffe en remuant jusqu'à épaississement.","Mélange les pâtes, le jambon en dés et la sauce.","Verse dans un plat et couvre d'emmental.","Enfourne 15 minutes."]],
+["masse","de","Kebab maison au poulet",35,715,51,97,10,["2 pains pita|pains pita","150 g blanc de poulet","50 g yaourt nature","150 g pommes de terre","1 c. à c. huile","- ail, paprika, cumin, salade, tomate, oignon"],["Fais mariner le poulet en lamelles avec le paprika et le cumin.","Coupe les pommes de terre en frites, mélange-les avec l'huile et enfourne 25 minutes à 210 °C.","Mélange le yaourt avec l'ail pour la sauce.","Saisis le poulet à la poêle 8 minutes.","Garnis les pitas de poulet, crudités et sauce, avec les frites à côté."]],
+["masse","de","Lasagnes rapides au bœuf",60,880,55,97,28,["100 g feuilles de lasagnes","150 g bœuf haché 5 %","200 g coulis de tomate","150 ml lait","10 g farine","10 g beurre","30 g mozzarella"],["Préchauffe le four à 190 °C.","Fais cuire le bœuf puis ajoute le coulis.","Prépare la béchamel : fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à épaississement.","Alterne dans un plat : sauce bolognaise, feuilles, béchamel, sur 3 couches.","Termine par la mozzarella et enfourne 35 minutes."]],
+["masse","de","Paella poulet et crevettes",40,690,54,85,14,["90 g riz (cru)","100 g blanc de poulet","100 g crevettes","80 g petits pois","0.5 poivron|poivrons","1 c. à s. huile d'olive","300 ml bouillon","- safran ou curcuma"],["Dore le poulet en dés dans l'huile, puis le poivron.","Ajoute le riz et mélange 1 minute.","Verse le bouillon chaud avec le safran.","Laisse cuire 15 minutes sans remuer.","Ajoute les crevettes et les petits pois, cuis encore 5 minutes."]],
+["masse","de","Bowl bœuf, patate douce et haricots noirs",35,700,52,83,18,["150 g bœuf haché 5 %","300 g patate douce","100 g haricots noirs (cuits)","30 g cheddar râpé","- cumin, paprika, sel"],["Coupe la patate douce en cubes et rôtis-la 25 minutes à 200 °C.","Fais cuire le bœuf avec les épices.","Réchauffe les haricots noirs.","Dresse le bol et parsème de cheddar."]],
+["masse","de","Salade de pâtes poulet et pesto",20,795,57,89,22,["120 g pâtes (crues)","150 g blanc de poulet","25 g pesto","100 g tomates cerises","30 g mozzarella"],["Fais cuire les pâtes et rince-les à l'eau froide.","Fais cuire le poulet et coupe-le en dés.","Coupe les tomates et la mozzarella.","Mélange le tout avec le pesto."]],
+
+["masse","di","Cuisse de poulet rôtie et pommes de terre",50,680,41,61,28,["1 cuisse de poulet|cuisses de poulet","300 g pommes de terre","150 g carottes","1 c. à s. huile d'olive","- thym, ail, sel, poivre"],["Préchauffe le four à 200 °C.","Coupe les pommes de terre et les carottes en morceaux.","Mélange les légumes avec l'huile, le thym, l'ail, le sel et le poivre.","Pose la cuisse de poulet sur les légumes.","Enfourne 40 à 45 minutes, jusqu'à ce que la peau soit dorée."]],
+["masse","di","Tacos de bœuf",25,640,47,55,26,["3 tortillas de maïs|tortillas de maïs","150 g bœuf haché 5 %","50 g haricots rouges (cuits)","30 g cheddar râpé","0.25 avocat|avocats","- salsa, cumin, coriandre"],["Fais cuire le bœuf avec le cumin, puis ajoute les haricots.","Réchauffe les tortillas à la poêle.","Garnis-les de viande, cheddar, avocat et salsa.","Termine avec la coriandre."]],
+["masse","di","Poulet tikka masala et riz",35,700,52,82,15,["180 g blanc de poulet","100 g yaourt nature","150 g coulis de tomate","50 ml crème légère","90 g riz (cru)","1 c. à s. épices tikka masala"],["Fais mariner le poulet en cubes dans le yaourt et la moitié des épices.","Fais cuire le riz.","Dore le poulet dans une sauteuse 6 minutes.","Ajoute le coulis et le reste des épices, laisse mijoter 10 minutes.","Ajoute la crème et sers avec le riz."]],
+["masse","di","Saucisses de volaille aux lentilles",35,700,47,68,23,["2 saucisses de volaille|saucisses de volaille","200 g lentilles (cuites)","1 carotte|carottes","0.5 oignon|oignons","50 g pain","- thym, laurier"],["Fais dorer les saucisses dans une sauteuse, puis réserve-les.","Fais revenir l'oignon et la carotte en dés.","Ajoute les lentilles, le thym, le laurier et un verre d'eau.","Remets les saucisses et laisse mijoter 15 minutes.","Sers avec le pain."]],
+["masse","di","Sauté de bœuf au brocoli et riz",25,665,45,82,17,["150 g bœuf émincé","200 g brocoli","90 g riz (cru)","1 c. à s. huile","2 c. à s. sauce soja","- gingembre, ail"],["Fais cuire le riz.","Fais cuire le brocoli 4 minutes à l'eau bouillante.","Saisis le bœuf dans l'huile à feu vif 2 minutes.","Ajoute l'ail, le gingembre, le brocoli et la sauce soja, puis saute 2 minutes.","Sers sur le riz."]],
+["masse","di","Gratin dauphinois et jambon",60,635,39,60,25,["300 g pommes de terre","150 ml lait","50 ml crème légère","30 g emmental râpé","100 g jambon","- ail, muscade, sel"],["Préchauffe le four à 180 °C.","Coupe les pommes de terre en fines rondelles.","Frotte un plat avec l'ail et range les pommes de terre.","Verse le lait et la crème assaisonnés, puis parsème d'emmental.","Enfourne 50 minutes.","Sers avec le jambon."]],
+["masse","di","Pâtes au saumon, épinards et citron",20,770,41,88,26,["120 g pâtes (crues)","120 g pavé de saumon","50 ml crème légère","80 g épinards frais","- zeste et jus de citron, sel, poivre"],["Fais cuire les pâtes.","Coupe le saumon en cubes et fais-le cuire 4 minutes à la poêle.","Ajoute les épinards et laisse-les tomber.","Verse la crème et le citron, puis mélange.","Ajoute les pâtes égouttées et assaisonne."]],
+["masse","di","Fajitas de poulet",25,740,50,80,23,["3 tortillas de blé|tortillas de blé","160 g blanc de poulet","1 poivron|poivrons","0.5 oignon|oignons","1 c. à s. huile","- épices fajitas, citron vert"],["Coupe le poulet, le poivron et l'oignon en lamelles.","Saisis le poulet dans l'huile avec les épices 5 minutes.","Ajoute les légumes et cuis 5 minutes.","Arrose de citron vert.","Garnis les tortillas réchauffées."]],
+["masse","di","Steak de thon et pommes de terre sautées",30,605,47,58,19,["150 g steak de thon","300 g pommes de terre","150 g haricots verts","1 c. à s. huile d'olive","10 g beurre","- sel, poivre, citron"],["Coupe les pommes de terre en dés et fais-les sauter dans l'huile 20 minutes.","Fais cuire les haricots verts 10 minutes.","Saisis le thon au beurre 2 minutes de chaque côté.","Sers avec les légumes et un filet de citron."]],
+["masse","di","Minestrone aux pâtes et parmesan",40,735,31,99,21,["60 g petites pâtes","100 g haricots blancs (cuits)","300 g légumes (carotte, courgette, céleri)","200 g tomates concassées","30 g parmesan","1 c. à s. huile d'olive","50 g pain"],["Coupe les légumes en petits dés.","Fais-les revenir dans l'huile 5 minutes.","Ajoute les tomates et 600 ml d'eau, laisse cuire 20 minutes.","Ajoute les pâtes et les haricots, cuis 10 minutes.","Sers avec le parmesan et le pain."]],
+
+["perte","pd","Yaourt grec, pomme et noix",3,260,22,27,7,["200 g yaourt grec 0 %","1 pomme|pommes","10 g noix","- cannelle"],["Coupe la pomme en dés.","Verse le yaourt dans un bol et ajoute la pomme.","Parsème de noix concassées et de cannelle."]],
+["perte","pd","Œufs cocotte aux épinards",15,260,18,15,12,["2 œufs|œufs","80 g épinards frais","30 g fromage frais léger","30 g pain de seigle","- sel, poivre"],["Préchauffe le four à 180 °C.","Fais tomber les épinards 1 minute à la poêle.","Répartis-les dans 2 ramequins avec le fromage frais.","Casse un œuf dans chaque ramequin.","Enfourne 10 à 12 minutes et sers avec le pain grillé."]],
+["perte","pd","Bol avoine, skyr et myrtilles",8,245,19,34,3,["30 g flocons d'avoine","150 ml eau","150 g skyr nature","80 g myrtilles"],["Fais cuire les flocons dans l'eau 4 minutes.","Laisse tiédir puis ajoute le skyr.","Termine avec les myrtilles."]],
+["perte","pd","Wrap œuf et épinards",10,245,18,23,8,["1 petite tortilla complète|petites tortillas complètes","1 œuf|œufs","2 blancs d'œufs|blancs d'œufs","40 g épinards frais","- sel, poivre"],["Bats l'œuf et les blancs.","Fais tomber les épinards dans une poêle, puis ajoute les œufs.","Brouille-les doucement.","Garnis la tortilla et roule-la."]],
+["perte","pd","Smoothie fraise-banane protéiné",5,210,15,35,1,["150 g fraises","0.5 banane|bananes","150 g fromage blanc 0 %","100 ml lait écrémé"],["Mets tous les ingrédients dans le blender.","Mixe jusqu'à obtenir une texture lisse."]],
+["perte","pd","Tartine saumon fumé et fromage frais",5,195,14,18,5,["40 g pain de seigle","30 g fromage frais léger","40 g saumon fumé","- concombre, aneth, citron"],["Fais griller le pain.","Tartine-le de fromage frais.","Ajoute le saumon, quelques rondelles de concombre, l'aneth et le citron."]],
+["perte","pd","Crêpe protéinée à la banane",10,275,18,38,5,["30 g farine complète","1 œuf|œufs","1 blanc d'œuf|blancs d'œufs","100 ml lait écrémé","0.5 banane|bananes"],["Fouette la farine, l'œuf, le blanc et le lait.","Verse la pâte dans une poêle antiadhésive chaude.","Cuis 1 à 2 minutes de chaque côté.","Garnis de banane en rondelles et plie la crêpe."]],
+["perte","pd","Porridge cacao et poire",10,285,14,45,5,["35 g flocons d'avoine","200 ml lait écrémé","10 g cacao non sucré","0.5 poire|poires"],["Fais chauffer le lait, les flocons et le cacao 5 minutes en remuant.","Coupe la poire en dés.","Verse le porridge dans un bol et ajoute la poire."]],
+["perte","pd","Frittata courgette et menthe",20,240,21,5,14,["2 œufs|œufs","1 blanc d'œuf|blancs d'œufs","150 g courgette","15 g parmesan","- menthe, sel, poivre"],["Râpe la courgette et presse-la pour retirer l'eau.","Bats les œufs avec le parmesan, la menthe, le sel et le poivre.","Ajoute la courgette.","Cuis dans une petite poêle antiadhésive à feu doux et à couvert 10 minutes."]],
+["perte","pd","Bol salé cottage cheese et crudités",5,215,19,18,6,["150 g cottage cheese","100 g concombre","100 g tomates cerises","1 galette de riz|galettes de riz","- ciboulette, poivre"],["Coupe le concombre et les tomates.","Mélange-les au cottage cheese avec la ciboulette et le poivre.","Émiette la galette de riz par-dessus pour le croquant."]],
+
+["perte","co","Yaourt grec et myrtilles",2,120,15,14,0,["150 g yaourt grec 0 %","60 g myrtilles"],["Verse le yaourt dans un bol.","Ajoute les myrtilles."]],
+["perte","co","Pomme au four à la cannelle",25,105,4,21,0,["1 pomme|pommes","50 g fromage blanc 0 %","- cannelle"],["Préchauffe le four à 180 °C.","Retire le cœur de la pomme et saupoudre-la de cannelle.","Enfourne 20 minutes.","Sers tiède avec le fromage blanc."]],
+["perte","co","Tomates cerises et mozzarella légère",3,120,11,4,6,["100 g tomates cerises","60 g mozzarella légère","- basilic, poivre"],["Coupe les tomates et la mozzarella.","Pique-les sur des petites brochettes avec le basilic.","Poivre."]],
+["perte","co","Brochettes melon et jambon cru",5,110,9,11,3,["150 g melon","30 g jambon cru dégraissé"],["Coupe le melon en cubes.","Enroule chaque cube d'un morceau de jambon cru.","Pique avec un cure-dent."]],
+["perte","co","Bouillon miso au tofu",8,105,10,4,5,["15 g pâte miso","60 g tofu soyeux","300 ml eau","- oignon nouveau, algues"],["Fais chauffer l'eau sans la faire bouillir.","Délaye le miso dans un peu d'eau chaude, puis verse-le dans la casserole.","Ajoute le tofu en dés, l'oignon et les algues."]],
+["perte","co","Smoothie kiwi, épinards et skyr",5,110,11,15,0,["1 kiwi|kiwis","30 g épinards frais","100 g skyr nature","100 ml eau"],["Épluche le kiwi.","Mixe tous les ingrédients jusqu'à obtenir une texture lisse."]],
+["perte","co","Céleri au beurre de cacahuète",3,105,4,5,8,["100 g céleri branche","15 g beurre de cacahuète"],["Lave le céleri et coupe-le en bâtonnets.","Garnis le creux des bâtonnets de beurre de cacahuète."]],
+["perte","co","Popcorn maison",8,95,2,15,3,["20 g maïs à pop-corn","0.5 c. à c. huile","- sel ou paprika"],["Fais chauffer l'huile dans une casserole avec un couvercle.","Ajoute le maïs, couvre et secoue de temps en temps.","Retire du feu quand les éclatements ralentissent.","Assaisonne de sel ou de paprika."]],
+["perte","co","Mug cake protéiné au cacao",5,150,18,12,2,["15 g flocons d'avoine mixés","15 g whey chocolat","1 blanc d'œuf|blancs d'œufs","5 g cacao non sucré","0.25 c. à c. levure chimique","2 c. à s. lait écrémé"],["Mélange tous les ingrédients dans une tasse.","Fais cuire au micro-ondes 60 à 70 secondes.","Laisse tiédir 1 minute avant de déguster."]],
+["perte","co","Radis et fromage frais aux herbes",5,100,4,13,2,["150 g radis","40 g fromage frais léger","1 galette de riz|galettes de riz","- ciboulette, poivre"],["Lave et coupe les radis.","Mélange le fromage frais avec la ciboulette et le poivre.","Trempe les radis dans le fromage, avec la galette à côté."]],
+
+["perte","de","Taboulé de quinoa au poulet",20,330,30,31,9,["40 g quinoa (cru)","100 g blanc de poulet","150 g tomate et concombre","1 c. à c. huile d'olive","- menthe, persil, citron, sel"],["Fais cuire le quinoa 12 minutes et laisse-le refroidir.","Fais cuire le poulet et coupe-le en dés.","Coupe la tomate et le concombre en petits dés, hache les herbes.","Mélange le tout avec l'huile et le citron."]],
+["perte","de","Minestrone léger",35,275,16,42,4,["300 g légumes (carotte, courgette, céleri)","80 g haricots blancs (cuits)","20 g petites pâtes","10 g parmesan","- basilic, sel"],["Coupe les légumes en dés.","Fais-les cuire 20 minutes dans 600 ml d'eau salée.","Ajoute les pâtes et les haricots, cuis 10 minutes.","Sers avec le parmesan et le basilic."]],
+["perte","de","Salade grecque au poulet et pita",15,410,37,30,15,["120 g blanc de poulet","150 g tomate et concombre","30 g feta","10 g olives noires","40 g pain pita","1 c. à c. huile d'olive","- oignon rouge, origan"],["Fais cuire le poulet et coupe-le en lamelles.","Coupe les légumes et l'oignon.","Mélange avec la feta, les olives, l'huile et l'origan.","Ajoute le poulet et sers avec la pita."]],
+["perte","de","Chili sin carne",35,450,26,82,3,["150 g haricots rouges (cuits)","100 g lentilles (cuites)","200 g tomates concassées","0.5 poivron|poivrons","30 g riz (cru)","- oignon, cumin, paprika"],["Fais cuire le riz.","Fais revenir l'oignon et le poivron avec les épices à sec ou avec un peu d'eau.","Ajoute les tomates, les haricots et les lentilles.","Laisse mijoter 20 minutes.","Sers avec le riz."]],
+["perte","de","Steak haché, haricots verts et pommes de terre",25,355,33,30,11,["125 g steak haché 5 %","200 g haricots verts","120 g pommes de terre","1 c. à c. huile d'olive","- sel, poivre, persil"],["Fais cuire les pommes de terre 15 minutes à l'eau.","Fais cuire les haricots verts 10 minutes.","Saisis le steak dans l'huile 3 minutes de chaque côté.","Sers avec les légumes et le persil."]],
+["perte","de","Nouilles soba, tofu et légumes",20,375,23,44,10,["50 g nouilles soba","100 g tofu ferme","200 g légumes (chou, carotte, poivron)","1 c. à s. sauce soja","5 g graines de sésame"],["Fais cuire les soba 4 minutes et rince-les.","Dore le tofu en cubes à la poêle.","Ajoute les légumes émincés et saute 4 minutes.","Ajoute les nouilles et la sauce soja, puis le sésame."]],
+["perte","de","Saumon et salade de chou croquante",20,320,27,11,16,["120 g pavé de saumon","150 g chou blanc et carotte","50 g yaourt nature 0 %","- citron, moutarde, sel"],["Râpe le chou et la carotte.","Mélange le yaourt avec le citron et la moutarde, puis assaisonne la salade.","Cuis le saumon à la poêle 4 minutes côté peau puis 2 minutes de l'autre côté.","Sers avec la salade."]],
+["perte","de","Poulet, ratatouille et boulgour",40,360,37,36,7,["130 g blanc de poulet","250 g légumes (courgette, aubergine, tomate, poivron)","30 g boulgour (cru)","1 c. à c. huile d'olive","- herbes de Provence, ail"],["Coupe les légumes en dés et fais-les mijoter dans l'huile avec l'ail et les herbes 25 minutes.","Fais cuire le boulgour 10 minutes.","Grille le poulet à la poêle.","Sers avec la ratatouille et le boulgour."]],
+["perte","de","Wraps de laitue à la dinde",20,320,37,12,14,["130 g dinde hachée","80 g edamame décortiqués","1 carotte|carottes","1 c. à c. huile","1 c. à s. sauce soja","- feuilles de laitue, gingembre"],["Fais cuire les edamame 4 minutes.","Dore la dinde dans l'huile avec le gingembre.","Ajoute la carotte râpée, les edamame et la sauce soja.","Garnis les feuilles de laitue et roule-les."]],
+["perte","de","Salade de thon et haricots blancs",10,310,36,29,6,["100 g thon au naturel","120 g haricots blancs (cuits)","1 tomate|tomates","0.25 oignon rouge|oignons rouges","1 c. à c. huile d'olive","- persil, vinaigre, sel"],["Rince et égoutte les haricots.","Coupe la tomate et l'oignon.","Mélange avec le thon émietté et le persil.","Assaisonne d'huile, de vinaigre et de sel."]],
+
+["perte","di","Velouté de poireaux et œuf mollet",30,230,12,30,6,["200 g poireaux","100 g pommes de terre","50 ml lait","1 œuf|œufs","- sel, poivre"],["Coupe les poireaux et les pommes de terre.","Fais-les cuire 20 minutes dans 400 ml d'eau salée.","Mixe avec le lait.","Cuis l'œuf 6 minutes, écale-le et dépose-le sur le velouté."]],
+["perte","di","Dinde à la moutarde et champignons",20,275,45,6,7,["150 g escalope de dinde","200 g champignons","50 g fromage blanc 0 %","1 c. à c. moutarde","1 c. à c. huile","- persil, sel"],["Coupe la dinde en lamelles et dore-la dans l'huile.","Ajoute les champignons émincés et cuis 6 minutes.","Hors du feu, ajoute le fromage blanc et la moutarde.","Parsème de persil."]],
+["perte","di","Truite au four et fenouil",30,310,29,8,14,["130 g filet de truite","1 fenouil|fenouils","1 c. à c. huile d'olive","- citron, aneth, sel"],["Préchauffe le four à 200 °C.","Coupe le fenouil en fines tranches et rôtis-le 15 minutes avec l'huile.","Pose la truite dessus avec le citron et l'aneth.","Enfourne encore 12 minutes."]],
+["perte","di","Spaghettis de courgette bolognaise",25,285,32,14,10,["300 g courgettes","120 g bœuf haché 5 %","150 g coulis de tomate","10 g parmesan","- ail, basilic, sel"],["Fais revenir le bœuf avec l'ail.","Ajoute le coulis et laisse mijoter 10 minutes.","Taille les courgettes en spaghettis avec un épluche-légumes ou un spiraliseur.","Poêle-les 2 minutes.","Nappe de sauce et parsème de parmesan."]],
+["perte","di","Salade tiède poulet et patate douce",30,310,30,31,7,["120 g blanc de poulet","150 g patate douce","50 g roquette","1 c. à c. huile d'olive","- vinaigre balsamique, sel"],["Rôtis la patate douce en cubes 20 minutes à 200 °C.","Grille le poulet et coupe-le en tranches.","Mélange la roquette avec l'huile et le balsamique.","Ajoute la patate douce et le poulet tièdes."]],
+["perte","di","Crevettes à l'ail et brocoli",15,265,37,12,7,["150 g crevettes décortiquées","250 g brocoli","1 c. à c. huile d'olive","2 gousses d'ail|gousses d'ail","- citron, piment, sel"],["Cuis le brocoli 5 minutes à la vapeur.","Fais revenir l'ail dans l'huile.","Ajoute les crevettes et cuis 3 minutes.","Ajoute le brocoli, le citron et le piment."]],
+["perte","di","Gratin de chou-fleur au jambon",40,355,31,28,11,["400 g chou-fleur","150 ml lait écrémé","10 g maïzena","30 g emmental râpé","50 g jambon","- muscade, sel"],["Préchauffe le four à 200 °C.","Cuis le chou-fleur 10 minutes à la vapeur.","Fais épaissir le lait avec la maïzena en remuant.","Mets le chou-fleur et le jambon en dés dans un plat, nappe de sauce.","Parsème d'emmental et enfourne 15 minutes."]],
+["perte","di","Galette de sarrasin légère",15,300,21,36,8,["50 g farine de sarrasin","100 ml eau","1 œuf|œufs","40 g jambon","50 g champignons","- salade, sel"],["Mélange la farine, l'eau et le sel.","Cuis la galette dans une poêle antiadhésive.","Ajoute l'œuf, le jambon et les champignons poêlés.","Replie les bords quand l'œuf est cuit et sers avec la salade."]],
+["perte","di","Poivrons farcis au quinoa et thon",45,350,35,33,6,["2 poivrons|poivrons","30 g quinoa (cru)","100 g thon au naturel","80 g coulis de tomate","10 g parmesan"],["Préchauffe le four à 190 °C.","Fais cuire le quinoa 12 minutes.","Mélange-le avec le thon et le coulis.","Coupe le chapeau des poivrons, vide-les et farcis-les.","Parsème de parmesan et enfourne 30 minutes."]],
+["perte","di","Dahl léger aux épinards",30,270,16,41,4,["50 g lentilles corail","100 g épinards frais","200 g tomates concassées","50 ml lait de coco léger","- oignon, curry, curcuma, sel"],["Fais revenir l'oignon avec les épices.","Ajoute les lentilles, les tomates et 200 ml d'eau.","Laisse cuire 20 minutes.","Ajoute le lait de coco et les épinards, cuis 3 minutes."]]
+].map((r,i)=>conv(r,"r"+i));
+const HIDE=new Set(["Omelette jambon-fromage et pain complet", "Pancakes protéinés à la banane", "Bagel saumon, fromage frais et avocat", "Skyr aux fruits rouges et graines", "Omelette épinards et feta", "Tartine avocat et œufs pochés", "Pain perdu aux fruits rouges", "Œufs brouillés, avocat et pain de campagne", "Galettes de sarrasin complètes", "Riz au lait protéiné à la vanille", "Pancakes avoine et blancs d'œufs", "Muffins aux œufs et légumes", "Fromage blanc, kiwi et muesli", "Tartine cottage cheese et tomate", "Crêpes au fromage blanc et confiture", "Granola maison, yaourt grec et banane", "Breakfast burrito", "Shakshuka et pain", "Gaufres protéinées", "Croque-monsieur complet", "Tortilla espagnole", "Muffins banane et avoine", "Bol cottage cheese, ananas et granola", "Yaourt grec, pomme et noix", "Œufs cocotte aux épinards", "Bol avoine, skyr et myrtilles", "Wrap œuf et épinards", "Tartine saumon fumé et fromage frais", "Crêpe protéinée à la banane", "Frittata courgette et menthe", "Bol salé cottage cheese et crudités"]);
+for(let i=R.length-1;i>=0;i--)if(HIDE.has(R[i].n))R.splice(i,1);
+function conv(r,id){return {id,g:r[0],m:r[1],n:r[2],t:r[3],k:r[4],p:r[5],c:r[6],f:r[7],i:r[8],s:r[9]}}
+let lim=24;
+
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let goal=store.get("goal","masse"),meal="all",q="",onlyFav=false,favs=new Set(store.get("favs",[])),cur=null,por=1,step=0;
+const $=id=>document.getElementById(id);
+
+function frac(x){const w=Math.floor(x),r=x-w;const m={0.25:"¼",0.5:"½",0.75:"¾"};const k=Math.round(r*4)/4;if(k===1)return String(w+1);if(!k)return String(w);return (w?w:"")+m[k]}
+function ing(line,n){
+  if(line.startsWith("- "))return line.slice(2);
+  const mt=line.match(/^([\d.]+)\s+(g|ml|c\. à s\.|c\. à c\.)?\s*(.*)$/);if(!mt)return line;
+  let v=parseFloat(mt[1])*n,u=mt[2],[sg,pl]=mt[3].split("|");
+  if(u==="g"||u==="ml"){v=v<20?Math.round(v):Math.round(v/5)*5;return `<strong>${v} ${u}</strong> ${sg}`}
+  if(u)return `<strong>${frac(v)} ${u}</strong> ${sg}`;
+  return `<strong>${frac(v)}</strong> ${v>1&&pl?pl:sg}`;
+}
+function macBar(r){const tp=r.p*4,tc=r.c*4,tf=r.f*9,t=tp+tc+tf;return `<div class="mac"><i style="width:${tp/t*100}%;background:var(--p)"></i><i style="width:${tc/t*100}%;background:var(--g)"></i><i style="width:${tf/t*100}%;background:var(--l)"></i></div>`}
+
+function renderTabs(){
+  const list=[["all","Tous"],...Object.entries(MEALS),["sh",goal==="masse"?"Shakers":"Smoothies"]];
+  $("tabs").innerHTML=list.map(([k,v])=>`<button data-m="${k}" style="--c:var(--m-${k})" aria-pressed="${k===meal}">${v}</button>`).join("");
+}
+function render(){
+  document.body.className=goal;
+  $("g-masse").setAttribute("aria-pressed",goal==="masse");$("g-perte").setAttribute("aria-pressed",goal==="perte");
+  $("tip").textContent=TIPS[goal];
+  renderTabs();
+  $("fav").setAttribute("aria-pressed",onlyFav);
+  const qq=q.trim().toLowerCase();
+  const list=R.filter(r=>r.g===goal&&(meal==="all"||r.m===meal||(meal==="sh"&&/^(Shaker|Smoothie|Whey)/.test(r.n)))&&(!onlyFav||favs.has(r.id))&&(!qq||(r.n+" "+r.i.join(" ")).toLowerCase().includes(qq)));
+  $("count").textContent=list.length+(list.length>1?" recettes":" recette");
+  $("more").hidden=list.length<=lim;
+  $("grid").innerHTML=list.length?list.slice(0,lim).map((r,i)=>`<div class="card" style="--c:var(--m-${r.m});animation-delay:${Math.min(i,12)*30}ms" data-id="${r.id}" role="button" tabindex="0" aria-label="${r.n}">
+    <div class="top"><div><div class="meal">${MEALS[r.m]}</div><div class="kcal">${r.k}<span> kcal</span></div></div></div>
+    <button class="heart${favs.has(r.id)?" on":""}" data-fav="${r.id}" aria-label="Favori" aria-pressed="${favs.has(r.id)}">♥</button>
+    <div class="body"><h3>${r.n}</h3><div class="meta">${r.t} min · ${r.s.length} étapes</div>
+    <div class="legend"><span><i class="dot" style="background:var(--p)"></i>Prot. <b>${r.p} g</b></span><span><i class="dot" style="background:var(--g)"></i>Gluc. <b>${r.c} g</b></span><span><i class="dot" style="background:var(--l)"></i>Lip. <b>${r.f} g</b></span></div>
+    ${macBar(r)}</div></div>`).join(""):`<p class="empty">Aucune recette ne correspond. Essaie un autre repas ou une autre recherche.</p>`;
+}
+function renderSheet(){
+  const r=cur;
+  $("s-meal").textContent=MEALS[r.m]+" · "+(r.g==="masse"?"Prise de masse":"Perte de poids");
+  $("s-name").textContent=r.n;
+  $("s-time").textContent=r.t+" min de préparation";
+  $("s-stats").innerHTML=[[r.k*por,"kcal"],[r.p*por+" g","protéines"],[r.c*por+" g","glucides"],[r.f*por+" g","lipides"],[r.t+" min","temps"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("pn").textContent=por+(por>1?" portions":" portion");
+  $("s-ing").innerHTML=r.i.map((l,j)=>`<li><label><input type="checkbox" id="ing${j}"><span>${ing(l,por)}</span></label></li>`).join("");
+  $("s-steps").innerHTML=r.s.map(s=>`<li><span>${s}</span></li>`).join("");
+}
+function openR(id){cur=R.find(r=>r.id===id);$("sheet").style.setProperty("--c",`var(--m-${cur.m})`);por=1;renderSheet();$("sheet").classList.add("open");$("sheet").scrollTop=0;document.body.style.overflow="hidden";$("close").focus()}
+function closeR(){$("sheet").classList.remove("open");document.body.style.overflow=""}
+const STOP=new Set("avec sans sucre ajoute ajoutee frais fraiche fraiches nature crue cru crus cuit cuits cuite cuites entier ecreme demi fines fine petite petites petit petits grand grande quelques gouttes extrait poudre morceaux pour une des les sel poivre egoutte tranche tranches ou et de du la le au aux en non leger legere".split(" "));
+const norm=t=>t.toLowerCase().replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function ikeys(line){let n=line.startsWith("- ")?line.slice(2):(line.match(/^[\d.]+\s+(?:g|ml|c\. à s\.|c\. à c\.)?\s*(.*)$/)||[,line])[1].split("|")[0];
+  n=norm(n).replace(/\(.*?\)/g," ");return n.split(/[^a-z]+/).filter(w=>w.length>=3&&!STOP.has(w)).map(w=>w.replace(/(s|x)$/,""))}
+function stepIngs(txt){const t=norm(txt);
+  if(/tous les ingredients|autres ingredients|le reste|reste des ingredients/.test(t))return cur.i.slice();
+  return cur.i.filter(l=>{const nl=norm(l);return ikeys(l).some(k=>k.length>=3&&t.includes(k))||ALIAS.some(([s,i])=>s.test(t)&&i.test(nl))||(/assaisonn|epices|herbes|saveur/.test(t)&&l.startsWith("- ")&&!/levure|lait si/.test(nl))})}
+const FRU=/banane|fraise|myrtille|framboise|fruits rouges|mangue|kiwi|pomme|poire|peche|ananas|cerise|abricot|figue|raisin|cranberr|compote/;
+const ALIAS=[[/fruit(?! a coque| sec)/,FRU],[/fruits secs/,/raisins secs|abricots secs|figues|cranberr/],[/poudre|proteinee/,/whey|caseine/],[/legume|garniture/,/courgette|poivron|brocoli|carotte|epinard|haricots verts|champignon|chou|aubergine|poireau|fenouil|tomate|concombre|petits pois|oignon|radis/],[/garniture/,/jambon|saumon|thon|feta|emmental|mozzarella|chevre|parmesan|cottage|poulet/],[/sauce/,/soja|teriyaki|yaourt|tahini|coulis|pesto|creme|houmous/],[/fruits a coque|oleagineux/,/amande|noix|noisette|cajou|cacahuete|graines de courge/],[/saveur/,/cacao|vanille|cannelle|myrtille|framboise|fraise|citron|coco|beurre de cacahuete|cafe/]];
+function ingList(lines){return `<ul>${lines.map(l=>`<li>${ing(l,por)}</li>`).join("")}</ul>`}
+function renderCook(){
+  const n=cur.s.length;
+  $("cname").textContent=cur.n;
+  $("prog").innerHTML=cur.s.map((_,j)=>`<i class="${j<=step?"on":""}"></i>`).join("");
+  $("cnum").textContent="Étape "+(step+1)+" sur "+n;
+  $("ctext").textContent=cur.s[step];
+  const si=stepIngs(cur.s[step]);
+  $("cing").innerHTML=si.length?`<div class="cing"><h4>Pour cette étape${por>1?` (${por} portions)`:""}</h4>${ingList(si)}</div>`:"";
+  $("callist").innerHTML=`<div class="cing"><h4>Tous les ingrédients</h4>${ingList(cur.i)}</div>`;
+  $("prev").disabled=step===0;$("prev").style.opacity=step===0?.4:1;
+  $("next").textContent=step===n-1?"Terminé, bon appétit !":"Suivant";
+}
+
+document.querySelector(".goals").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;goal=b.dataset.g;store.set("goal",goal);lim=24;render()});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;meal=b.dataset.m;lim=24;render()});
+$("q").addEventListener("input",e=>{q=e.target.value;lim=24;render()});
+$("fav").addEventListener("click",()=>{onlyFav=!onlyFav;lim=24;render()});
+$("grid").addEventListener("click",e=>{
+  const h=e.target.closest("[data-fav]");
+  if(h){const id=h.dataset.fav;favs.has(id)?favs.delete(id):favs.add(id);store.set("favs",[...favs]);render();return}
+  const c=e.target.closest(".card");if(c)openR(c.dataset.id);
+});
+$("grid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();openR(e.target.dataset.id)}});
+$("close").addEventListener("click",closeR);
+$("minus").addEventListener("click",()=>{if(por>1){por--;renderSheet()}});
+$("plus").addEventListener("click",()=>{if(por<8){por++;renderSheet()}});
+$("cook").addEventListener("click",()=>{step=0;$("callist").hidden=true;$("call").textContent="Voir tous les ingrédients";renderCook();$("cookm").classList.add("open");$("next").focus()});
+$("call").addEventListener("click",()=>{const h=$("callist").hidden;$("callist").hidden=!h;$("call").setAttribute("aria-expanded",h);$("call").textContent=h?"Masquer la liste complète":"Voir tous les ingrédients"});
+$("cclose").addEventListener("click",()=>$("cookm").classList.remove("open"));
+$("prev").addEventListener("click",()=>{if(step>0){step--;renderCook()}});
+$("next").addEventListener("click",()=>{if(step<cur.s.length-1){step++;renderCook()}else $("cookm").classList.remove("open")});
+document.addEventListener("keydown",e=>{
+  if($("cookm").classList.contains("open")){if(e.key==="ArrowRight")$("next").click();if(e.key==="ArrowLeft")$("prev").click();if(e.key==="Escape")$("cookm").classList.remove("open");return}
+  if(e.key==="Escape"&&$("sheet").classList.contains("open"))closeR();
+});
+$("more").addEventListener("click",()=>{lim+=24;render()});
+render();
+$("count").textContent+=" · chargement des autres recettes…";
+fetch("recettes-plus.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{a.forEach((r,i)=>R.push(conv(r,"x"+i)));render()}).catch(()=>{render();$("count").textContent+=" · les recettes supplémentaires n'ont pas pu être chargées"});
+}
+</script>
+</body>
+</html>
